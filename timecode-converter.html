@@ -17,99 +17,104 @@
   </header>
 
   <div class="page">
-  <h1 class="page-title">时间码转换工具</h1>
-  <p class="page-sub">时:分:秒:帧 → 时:分:秒.百分秒，并支持多次测试的 P90 耗时统计</p>
+    <h1 class="page-title">时间码转换工具</h1>
+    <p class="page-sub">时:分:秒:帧 → 时:分:秒.百分秒，并支持多次测试的 P90 耗时统计</p>
 
-  <div class="layout">
-    <!-- 左侧：转换 -->
-    <div class="left">
+    <div class="layout">
+      <!-- 左侧：转换 -->
+      <div class="left">
+        <div class="card">
+          <div class="sec-title">时间码转换</div>
+          <div class="sec-sub">输入时间码，转换为带百分秒的时间</div>
+
+          <div class="field">
+            <label for="input">输入时间码（HH:MM:SS:FF）</label>
+            <input id="input" type="text" inputmode="numeric" placeholder="00:00:00:00" value="00:00:00:00"
+              autocomplete="off" />
+            <div class="hint">格式：两位时 : 两位分 : 两位秒 : 两位帧，回车可直接转换</div>
+          </div>
+
+          <div class="field">
+            <label for="fps">帧率（FPS，P90 统计也使用此值）</label>
+            <select id="fps">
+              <option value="24">24</option>
+              <option value="25">25</option>
+              <option value="30">30</option>
+              <option value="50">50</option>
+              <option value="60" selected>60</option>
+            </select>
+          </div>
+
+          <div class="msg" id="msg"></div>
+          <button class="btn" id="convertBtn">转换</button>
+
+          <div class="result" id="result">
+            <div class="result-label">转换结果（点击可复制）</div>
+            <div class="result-value" id="resultValue">00:00:00.00</div>
+            <div class="copy-tip" id="copyTip">点击上方数字复制</div>
+            <button class="btn green" id="fillBtn">⬇ 填入 P90 表格</button>
+            <div class="copy-tip" id="fillTip">按「开始 → 结束」顺序填入下一个空格</div>
+          </div>
+        </div>
+
+        <div class="card explain">
+          <div class="sec-title">什么是 P90？</div>
+          <p>P90（第 90 百分位数）表示：把多次测试的耗时从小到大排序后，有 90% 的结果不超过这个值。</p>
+          <h3>为什么用它</h3>
+          <p>平均值容易被个别极快或极慢的结果拉偏，P90 能反映“大多数情况下最慢会多久”，常用于衡量启动、加载、响应等耗时的稳定表现。</p>
+          <h3>本工具的算法</h3>
+          <ul>
+            <li>耗时 = 结束时间 − 开始时间（按帧数换算成秒）</li>
+            <li>升序排序，取第 <code>⌈0.9 × N⌉</code> 个（最近秩法）</li>
+            <li>例：10 次测试，取第 9 小的耗时</li>
+          </ul>
+          <h3>注意</h3>
+          <p>次数太少时 P90 参考意义有限，建议至少 10 次。空行会被忽略。</p>
+        </div>
+      </div>
+
+      <!-- 右侧：P90 -->
       <div class="card">
-        <div class="sec-title">时间码转换</div>
-        <div class="sec-sub">输入时间码，转换为带百分秒的时间</div>
+        <div class="sec-title">P90 统计</div>
+        <div class="sec-sub">填写每次测试的开始 / 结束时间码，耗时自动计算；可用左侧转换结果一键填入</div>
 
-        <div class="field">
-          <label for="input">输入时间码（HH:MM:SS:FF）</label>
-          <input id="input" type="text" inputmode="numeric" placeholder="00:00:00:00" value="00:00:00:00"
-            autocomplete="off" />
-          <div class="hint">格式：两位时 : 两位分 : 两位秒 : 两位帧，回车可直接转换</div>
+        <div class="toolbar">
+          <div class="field">
+            <label for="runs">测试次数</label>
+            <select id="runs">
+              <option value="10" selected>10 次</option>
+              <option value="20">20 次</option>
+              <option value="50">50 次</option>
+              <option value="100">100 次</option>
+            </select>
+          </div>
+          <div class="fps-note">当前帧率：<b id="fpsNote">60</b> fps</div>
         </div>
 
-        <div class="field">
-          <label for="fps">帧率（FPS，P90 统计也使用此值）</label>
-          <select id="fps">
-            <option value="24">24</option>
-            <option value="25">25</option>
-            <option value="30">30</option>
-            <option value="50">50</option>
-            <option value="60" selected>60</option>
-          </select>
+        <div class="col-head"><span></span><span>开始 HH:MM:SS.CC</span><span>结束 HH:MM:SS.CC</span><span>结束 − 开始</span>
         </div>
+        <div class="rows" id="rows"></div>
 
-        <div class="msg" id="msg"></div>
-        <button class="btn" id="convertBtn">转换</button>
-
-        <div class="result" id="result">
-          <div class="result-label">转换结果（点击可复制）</div>
-          <div class="result-value" id="resultValue">00:00:00.00</div>
-          <div class="copy-tip" id="copyTip">点击上方数字复制</div>
-          <button class="btn green" id="fillBtn">⬇ 填入 P90 表格</button>
-          <div class="copy-tip" id="fillTip">按「开始 → 结束」顺序填入下一个空格</div>
+        <div class="msg" id="p90Msg"></div>
+        <div class="actions">
+          <button class="btn" id="p90Btn">计算 P90</button>
+          <button class="btn secondary" id="clearBtn">清空</button>
         </div>
-      </div>
+        <div class="tools">
+          <button class="btn tool" id="importBtn" title="导入本工具导出的 Excel">⬆ 导入数据</button>
+          <button class="btn tool" id="exportBtn" title="导出为 Excel">⬇ 导出 Excel</button>
+          <button class="btn tool" id="exportImgBtn" title="导出为 PNG 图片">🖼 导出图片</button>
+        </div>
+        <input type="file" id="importFile" accept=".xls,.html,.htm" style="display:none" />
 
-      <div class="card explain">
-        <div class="sec-title">什么是 P90？</div>
-        <p>P90（第 90 百分位数）表示：把多次测试的耗时从小到大排序后，有 90% 的结果不超过这个值。</p>
-        <h3>为什么用它</h3>
-        <p>平均值容易被个别极快或极慢的结果拉偏，P90 能反映“大多数情况下最慢会多久”，常用于衡量启动、加载、响应等耗时的稳定表现。</p>
-        <h3>本工具的算法</h3>
-        <ul>
-          <li>耗时 = 结束时间 − 开始时间（按帧数换算成秒）</li>
-          <li>升序排序，取第 <code>⌈0.9 × N⌉</code> 个（最近秩法）</li>
-          <li>例：10 次测试，取第 9 小的耗时</li>
-        </ul>
-        <h3>注意</h3>
-        <p>次数太少时 P90 参考意义有限，建议至少 10 次。空行会被忽略。</p>
+        <div class="result" id="p90Result">
+          <div class="result-label">P90 耗时（点击可复制）</div>
+          <div class="result-value" id="p90Value">00:00:00.00</div>
+          <div class="copy-tip" id="p90Tip">点击上方数字复制</div>
+          <div class="stats" id="p90Stats"></div>
+        </div>
       </div>
     </div>
-
-    <!-- 右侧：P90 -->
-    <div class="card">
-      <div class="sec-title">P90 统计</div>
-      <div class="sec-sub">填写每次测试的开始 / 结束时间码，耗时自动计算；可用左侧转换结果一键填入</div>
-
-      <div class="toolbar">
-        <div class="field">
-          <label for="runs">测试次数</label>
-          <select id="runs">
-            <option value="10" selected>10 次</option>
-            <option value="20">20 次</option>
-            <option value="50">50 次</option>
-            <option value="100">100 次</option>
-          </select>
-        </div>
-        <div class="fps-note">当前帧率：<b id="fpsNote">60</b> fps</div>
-      </div>
-
-      <div class="col-head"><span></span><span>开始 HH:MM:SS.CC</span><span>结束 HH:MM:SS.CC</span><span>结束 − 开始</span>
-      </div>
-      <div class="rows" id="rows"></div>
-
-      <div class="msg" id="p90Msg"></div>
-      <div class="actions">
-        <button class="btn" id="p90Btn">计算 P90</button>
-        <button class="btn secondary" id="clearBtn">清空</button>
-      </div>
-      <button class="btn green" id="exportBtn">导出 Excel</button>
-
-      <div class="result" id="p90Result">
-        <div class="result-label">P90 耗时（点击可复制）</div>
-        <div class="result-value" id="p90Value">00:00:00.00</div>
-        <div class="copy-tip" id="p90Tip">点击上方数字复制</div>
-        <div class="stats" id="p90Stats"></div>
-      </div>
-    </div>
-  </div>
 
   </div>
   <footer class="app-footer">内容仅在当前浏览器中处理</footer>
@@ -343,6 +348,169 @@
         setTimeout(function () { p90Msg.style.color = ''; }, 3000);
       }
       $('exportBtn').addEventListener('click', exportExcel);
+
+      // 导出为 PNG 图片（Canvas 绘制，无需额外依赖）
+      function exportImage() {
+        calcP90();
+        if (!lastStats) return;
+        var st = lastStats, data = [];
+        Array.prototype.forEach.call(rowsEl.querySelectorAll('.row'), function (r, i) {
+          var ins = r.querySelectorAll('input');
+          var res = updateRow(r);
+          if (res && res.sec !== undefined) {
+            data.push({ idx: i + 1, s: ins[0].value.trim(), e: ins[1].value.trim(), d: res.sec });
+          }
+        });
+        var hit = -1;
+        for (var k = 0; k < data.length; k++) {
+          if (Math.abs(data[k].d - st.p90) < 1e-9) { hit = k; break; }
+        }
+
+        var FONT = '"Microsoft YaHei", "PingFang SC", sans-serif';
+        var W = 760, PAD = 24, ROW = 30;
+        var topH = PAD + 34 + 22 + 96 + 36;       // 标题 + 副标题 + P90 框 + 统计行
+        var H = topH + 34 + data.length * ROW + 40;
+        var scale = 2;
+        var cv = document.createElement('canvas');
+        cv.width = W * scale; cv.height = H * scale;
+        var c = cv.getContext('2d');
+        c.scale(scale, scale);
+
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+        c.textBaseline = 'middle';
+
+        var y = PAD;
+        c.fillStyle = '#1f2937'; c.font = 'bold 22px ' + FONT; c.textAlign = 'left';
+        c.fillText('P90 统计结果', PAD, y + 17);
+        y += 34;
+        c.fillStyle = '#6b7280'; c.font = '13px ' + FONT;
+        var d = new Date();
+        c.fillText('帧率 ' + fpsSel.value + ' fps　·　导出时间 ' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+          ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()), PAD, y + 11);
+        y += 22;
+
+        // P90 高亮框
+        c.fillStyle = '#eef6ff'; c.strokeStyle = '#bfdbfe'; c.lineWidth = 1;
+        c.fillRect(PAD, y, W - PAD * 2, 84); c.strokeRect(PAD + 0.5, y + 0.5, W - PAD * 2 - 1, 83);
+        c.textAlign = 'center';
+        c.fillStyle = '#6b7280'; c.font = '13px ' + FONT;
+        c.fillText('P90 耗时', W / 2, y + 18);
+        c.fillStyle = '#1d4ed8'; c.font = 'bold 36px Consolas, monospace';
+        c.fillText(fmtSeconds(st.p90), W / 2, y + 48);
+        c.fillStyle = '#6b7280'; c.font = '12px ' + FONT;
+        c.fillText(st.p90.toFixed(3) + ' 秒　·　有效 ' + st.n + ' 次，取升序第 ' + st.rank + ' 个', W / 2, y + 71);
+        y += 96;
+
+        c.fillStyle = '#374151'; c.font = '13px ' + FONT;
+        c.fillText('最小 ' + st.min.toFixed(2) + 's　　最大 ' + st.max.toFixed(2) + 's　　平均 ' + st.avg.toFixed(2) + 's', W / 2, y + 14);
+        y += 36;
+
+        // 表格
+        var cols = [PAD, PAD + 60, PAD + 250, PAD + 440]; // 序号 / 开始 / 结束 / 耗时
+        var tw = W - PAD * 2;
+        c.fillStyle = '#f3f4f6'; c.fillRect(PAD, y, tw, 34);
+        c.fillStyle = '#374151'; c.font = 'bold 13px ' + FONT; c.textAlign = 'left';
+        ['序号', '开始', '结束', '耗时 (s)'].forEach(function (t, i) { c.fillText(t, cols[i] + 10, y + 17); });
+        y += 34;
+        c.font = '14px Consolas, "Microsoft YaHei", monospace';
+        data.forEach(function (r, i) {
+          if (i === hit) { c.fillStyle = '#fef3c7'; c.fillRect(PAD, y, tw, ROW); }
+          else if (i % 2) { c.fillStyle = '#fafafa'; c.fillRect(PAD, y, tw, ROW); }
+          c.fillStyle = i === hit ? '#b45309' : '#1f2937';
+          c.fillText(String(r.idx), cols[0] + 10, y + ROW / 2);
+          c.fillText(r.s, cols[1] + 10, y + ROW / 2);
+          c.fillText(r.e, cols[2] + 10, y + ROW / 2);
+          c.fillText(r.d.toFixed(2) + (i === hit ? '   ← P90' : ''), cols[3] + 10, y + ROW / 2);
+          c.strokeStyle = '#e5e7eb';
+          c.beginPath(); c.moveTo(PAD, y + ROW - 0.5); c.lineTo(PAD + tw, y + ROW - 0.5); c.stroke();
+          y += ROW;
+        });
+
+        c.fillStyle = '#9ca3af'; c.font = '12px ' + FONT; c.textAlign = 'right';
+        c.fillText('耗时 = 结束 − 开始；P90 采用最近秩法', W - PAD, H - 20);
+
+        var name = 'P90统计_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' +
+          pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + '.png';
+        cv.toBlob(function (blob) {
+          if (!blob) { p90Msg.textContent = '图片生成失败'; return; }
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+          p90Msg.style.color = '#16a36a';
+          p90Msg.textContent = '已导出：' + name;
+          setTimeout(function () { p90Msg.style.color = ''; }, 3000);
+        }, 'image/png');
+      }
+      $('exportImgBtn').addEventListener('click', exportImage);
+
+      // 导入：读取本工具导出的 .xls（HTML 表格格式）
+      function importText(text) {
+        var doc = new DOMParser().parseFromString(text, 'text/html');
+        var items = [], fps = null, maxIdx = 0;
+        Array.prototype.forEach.call(doc.querySelectorAll('tr'), function (tr) {
+          var cells = Array.prototype.map.call(tr.children, function (td) { return td.textContent.trim(); });
+          if (!cells.length) return;
+          if (/^帧率/.test(cells[0])) { fps = parseInt(cells[1], 10); return; }
+          if (/^\d+$/.test(cells[0]) && cells.length >= 3) {
+            var idx = parseInt(cells[0], 10);
+            if (idx < 1) return;
+            items.push({ idx: idx, s: cells[1], e: cells[2] });
+            if (idx > maxIdx) maxIdx = idx;
+          }
+        });
+        if (!items.length) return '未识别到数据，请选择本工具导出的 Excel 文件';
+
+        var note = '';
+        if (fps && fpsSel.querySelector('option[value="' + fps + '"]')) {
+          fpsSel.value = String(fps);
+          fpsNote.textContent = fpsSel.value;
+          if (input.value.trim()) convert();
+        } else if (fps) {
+          note = '（文件帧率 ' + fps + ' 不在可选项中，已沿用当前帧率）';
+        }
+
+        var runs = 100, opts = runsSel.options;
+        for (var i = 0; i < opts.length; i++) {
+          if (+opts[i].value >= maxIdx) { runs = +opts[i].value; break; }
+        }
+        runsSel.value = String(runs);
+        Array.prototype.forEach.call(allInputs(), function (el) { el.value = ''; });
+        buildRows();
+
+        var rows = rowsEl.querySelectorAll('.row'), n = 0;
+        items.forEach(function (it) {
+          var row = rows[it.idx - 1];
+          if (!row) return;
+          var ins = row.querySelectorAll('input');
+          ins[0].value = it.s; ins[1].value = it.e;
+          updateRow(row);
+          n++;
+        });
+        if (maxIdx > 100) note += '（超过 100 行的数据已忽略）';
+        return { ok: '已导入 ' + n + ' 行' + note };
+      }
+
+      $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+      $('importFile').addEventListener('change', function () {
+        var f = this.files[0];
+        this.value = '';
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var res = importText(String(reader.result));
+          p90Result.classList.remove('show');
+          if (typeof res === 'string') { p90Msg.style.color = ''; p90Msg.textContent = res; return; }
+          p90Msg.style.color = '#16a36a';
+          p90Msg.textContent = res.ok;
+          setTimeout(function () { p90Msg.style.color = ''; }, 3000);
+        };
+        reader.onerror = function () { p90Msg.textContent = '文件读取失败'; };
+        reader.readAsText(f, 'UTF-8');
+      });
 
       // 把最近转换的时间码填入下一个空格
       fillBtn.addEventListener('click', function () {

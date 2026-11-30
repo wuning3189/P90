@@ -359,3 +359,138 @@ input.error {
     position: static;
   }
 }
+
+/* ===== UI 优化 ===== */
+.page-title {
+  font-size: 26px;
+  letter-spacing: .01em;
+}
+
+.card {
+  transition: box-shadow .2s;
+}
+
+.card:hover {
+  box-shadow: 0 6px 20px rgba(23, 32, 51, .07);
+}
+
+.btn {
+  box-shadow: 0 1px 2px rgba(79, 108, 247, .25);
+}
+
+.btn.secondary {
+  box-shadow: none;
+}
+
+.btn.green {
+  box-shadow: 0 1px 2px rgba(22, 163, 106, .25);
+}
+
+/* 导入 / 导出按钮组 */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.btn.tool {
+  height: 38px;
+  color: #3b475c;
+  background: #fff;
+  border-color: #d3dae6;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.btn.tool:hover {
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  border-color: #b9c6ee;
+}
+
+/* 表头固定 + 行样式 */
+.col-head {
+  padding: 8px 6px 8px 0;
+  border-radius: 8px;
+  background: #f5f7fb;
+  font-weight: 600;
+}
+
+.rows {
+  padding: 2px 6px 2px 0;
+  scrollbar-width: thin;
+}
+
+.rows::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rows::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #cfd6e4;
+}
+
+.row {
+  padding: 2px 0;
+  border-radius: 8px;
+  transition: background .12s;
+}
+
+.row:hover {
+  background: #f7f9fd;
+}
+
+.row .idx {
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef1f6;
+  font-weight: 600;
+}
+
+.row input:not(.dur) {
+  font-family: var(--mono);
+}
+
+/* 结果区 */
+.result {
+  border-style: solid;
+  border-color: #dbe2fb;
+}
+
+#p90Result .result-value {
+  font-size: 38px;
+}
+
+.result-value:hover {
+  color: var(--brand);
+}
+
+.stats {
+  padding-top: 10px;
+  border-top: 1px dashed #c9d3f3;
+}
+
+.explain {
+  background: linear-gradient(180deg, #fff, #fafbff);
+}
+
+@media (max-width: 520px) {
+  .tools {
+    grid-template-columns: 1fr;
+  }
+
+  .col-head,
+  .row {
+    grid-template-columns: 24px 1fr 1fr 80px;
+    gap: 6px;
+  }
+}
