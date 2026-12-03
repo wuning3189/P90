@@ -1,0 +1,108 @@
+/* 今日诗词页：依赖 common.css 与 timecode.css 的基础组件样式 */
+.env-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  justify-content: center;
+  margin-bottom: 20px;
+  padding: 14px 20px;
+  font-size: 14px;
+}
+
+.env-card[hidden] {
+  display: none;
+}
+
+.env-label {
+  color: #6b7280;
+  margin-right: 8px;
+}
+
+.poem-card {
+  text-align: center;
+  padding: 40px 24px 28px;
+}
+
+.poem-sentence {
+  font-family: "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+  font-size: 30px;
+  line-height: 1.7;
+  letter-spacing: 2px;
+  min-height: 52px;
+}
+
+.poem-info {
+  margin-top: 14px;
+  color: #6b7280;
+  font-size: 15px;
+}
+
+.poem-tags {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.poem-tags span {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.poem-card .actions {
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.poem-full {
+  margin-top: 20px;
+  font-family: "STKaiti", "KaiTi", "Songti SC", "SimSun", serif;
+  font-size: 18px;
+  line-height: 2;
+  text-align: center;
+}
+
+.poem-full p {
+  margin: 0;
+}
+
+.poem-full .trans {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed #d1d5db;
+  font-family: inherit;
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.8;
+}
+
+.poem-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poem-history li {
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+
+.poem-history li:last-child {
+  border-bottom: 0;
+}
+
+.poem-history small {
+  color: #6b7280;
+  margin-left: 8px;
+}
+
+@media (max-width: 600px) {
+  .poem-sentence {
+    font-size: 22px;
+  }
+}

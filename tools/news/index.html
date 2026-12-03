@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日新闻摘要 - 工具集</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/css/common.css" />
+  <link rel="stylesheet" href="../../assets/css/timecode.css" />
+  <link rel="stylesheet" href="news.css" />
+</head>
+
+<body>
+  <header class="app-header">
+    <a class="brand" href="../../index.html" title="返回首页"><span class="brand-mark">T</span>工具集</a>
+    <span class="crumb">每日新闻摘要</span>
+  </header>
+
+  <div class="page">
+    <h1 class="page-title">每日新闻摘要</h1>
+    <p class="page-sub">最新新闻的 AI 摘要与完整内容，数据来自聚合数据「AI 新闻简报」接口</p>
+
+    <div class="card">
+      <div class="keybar">
+        <div class="field">
+          <label for="key">接口 Key</label>
+          <input id="key" type="password" autocomplete="off" placeholder="在聚合数据个人中心 → 我的API 里查看" />
+          <div class="hint">只保存在本机浏览器，请求时经本地服务转发，不写入代码或文件</div>
+        </div>
+        <button class="btn" id="saveBtn">保存并刷新</button>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="field">
+          <label for="pageSize">条数</label>
+          <select id="pageSize">
+            <option value="10">10 条</option>
+            <option value="20" selected>20 条</option>
+            <option value="30">30 条</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="filter">在结果中筛选</label>
+          <input id="filter" type="text" placeholder="标题、来源或摘要关键字" autocomplete="off" />
+        </div>
+        <button class="btn secondary" id="reloadBtn">刷新</button>
+        <button class="btn secondary" id="copyBtn">复制今日简报</button>
+      </div>
+      <div class="copy-tip" id="tip"></div>
+
+      <div id="box"></div>
+    </div>
+  </div>
+  <footer class="app-footer">新闻内容版权归原作者与来源方所有</footer>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <h2 id="dTitle"></h2>
+      <div class="meta" id="dMeta"></div>
+      <div class="sum" id="dSum"><b>AI 摘要</b><span></span></div>
+      <div class="article" id="dBody"></div>
+      <div class="row-btns">
+        <a class="btn" id="dLink" href="#" target="_blank" rel="noopener noreferrer">查看原文</a>
+        <button class="btn secondary" id="dClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/libs/purify.min.js"></script>
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var KEY_STORE = 'news.juhe.key';
+      var keyIn = $('key'), box = $('box'), tip = $('tip');
+      var items = [];       // 当前列表
+      var reqId = 0;
+
+      // 聚合数据 AI 新闻简报：列表接口与详情接口都经本地服务 /api/juhe/* 转发
+      // 列表接口（list）的参数名为推测值，如与官方文档不一致，在这里调整
+      var LIST_PARAMS = function (key, size) { return { key: key, page: 1, page_size: size }; };
+
+      var ERR = {
+        10001: 'Key 无效，请检查', 10002: '该 Key 没有此接口的请求权限，请先在聚合数据申请 AI 新闻简报接口',
+        10003: 'Key 已过期', 10005: '应用未审核', 10007: '未知的请求源', 10008: '当前 IP 被禁止', 10009: '该 Key 被禁用',
+        10011: '当前 IP 请求超过限制', 10012: '今日请求次数已用完', 10013: '测试 Key 超过请求限制',
+        10014: '系统内部异常', 10020: '接口维护中', 10021: '接口已停用', 10022: '接口地址不存在'
+      };
+
+      function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      function qs(o) {
+        return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&');
+      }
+
+      function api(name, params) {
+        var ctl = new AbortController();
+        var timer = setTimeout(function () { ctl.abort(); }, 20000);
+        return fetch('/api/juhe/' + name + '?' + qs(params), { signal: ctl.signal, cache: 'no-store' }).then(function (r) {
+          clearTimeout(timer);
+          if (r.status === 404 && location.protocol === 'file:') throw new Error('NO_SERVER');
+          return r.json();
+        }).then(function (j) {
+          if (j.error_code !== 0) {
+            var e = new Error(ERR[j.error_code] || j.reason || '请求失败');
+            e.code = j.error_code;
+            throw e;
+          }
+          return j.result;
+        }, function (e) {
+          clearTimeout(timer);
+          if (e && e.name === 'AbortError') throw new Error('请求超时');
+          throw new Error('NO_SERVER');
+        });
+      }
+
+      // 兼容列表可能的返回形态：数组 / {list|data|news...: []}
+      function extractList(r) {
+        if (Array.isArray(r)) return r;
+        if (r && typeof r === 'object') {
+          var names = ['list', 'data', 'news', 'newslist', 'items', 'articles'];
+          for (var i = 0; i < names.length; i++) if (Array.isArray(r[names[i]])) return r[names[i]];
+          for (var k in r) if (Array.isArray(r[k])) return r[k];
+        }
+        return [];
+      }
+
+      function status(text, isErr, html) {
+        box.textContent = '';
+        var d = el('div', 'status' + (isErr ? ' err' : ''));
+        if (html) d.innerHTML = html; else d.textContent = text;
+        box.appendChild(d);
+      }
+
+      function showError(e) {
+        if (e.message === 'NO_SERVER') {
+          status('', true, '无法连接到本地服务。请在项目目录运行 <code>node server.js</code>，再访问 ' +
+            '<code>http://localhost:8000/tools/news/</code>。聚合数据接口不支持浏览器直接跨域访问，需要由本地服务转发。');
+        } else {
+          status('加载失败：' + e.message, true);
+        }
+      }
+
+      function render() {
+        var kw = $('filter').value.trim().toLowerCase();
+        var shown = items.filter(function (n) {
+          return !kw || (String(n.title) + ' ' + String(n.author_name) + ' ' + String(n.summary)).toLowerCase().indexOf(kw) >= 0;
+        });
+        box.textContent = '';
+        if (!shown.length) { status(items.length ? '没有匹配的新闻' : '暂无新闻'); return; }
+        var list = el('div', 'news-list');
+        shown.forEach(function (n) {
+          var it = el('div', 'news-item' + (n.image_url ? '' : ' noimg'));
+          it.tabIndex = 0; it.setAttribute('role', 'button');
+          if (n.image_url) {
+            var img = el('img'); img.src = n.image_url; img.alt = ''; img.loading = 'lazy';
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', function () { img.remove(); it.classList.add('noimg'); });
+            it.appendChild(img);
+          }
+          var body = el('div');
+          body.appendChild(el('h3', '', n.title || '(无标题)'));
+          var meta = el('div', 'meta');
+          if (n.type) meta.appendChild(el('span', 'tag', n.type));
+          meta.appendChild(document.createTextNode([n.author_name, n.publish_date].filter(Boolean).join('　·　')));
+          body.appendChild(meta);
+          if (n.summary) body.appendChild(el('p', '', String(n.summary).trim()));
+          it.appendChild(body);
+          var open = function () { openDetail(n); };
+          it.addEventListener('click', open);
+          it.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+          list.appendChild(it);
+        });
+        box.appendChild(list);
+      }
+
+      function load() {
+        tip.textContent = '';
+        var key = keyIn.value.trim();
+        if (!key) { items = []; status('请先填写接口 Key，然后点击「保存并刷新」。'); return; }
+        var my = ++reqId;
+        status('加载中…');
+        api('list', LIST_PARAMS(key, $('pageSize').value)).then(function (r) {
+          if (my !== reqId) return;
+          items = extractList(r).filter(function (n) { return n && typeof n === 'object'; });
+          render();
+        }).catch(function (e) { if (my === reqId) showError(e); });
+      }
+
+      // ===== 详情 =====
+      var overlay = $('overlay');
+      function closeDetail() { overlay.hidden = true; document.body.style.overflow = ''; }
+
+      function fillDetail(n, content) {
+        $('dTitle').textContent = n.title || '';
+        $('dMeta').textContent = [n.type, n.author_name, n.publish_date].filter(Boolean).join('　·　');
+        var sum = $('dSum');
+        sum.hidden = !n.summary;
+        sum.lastChild.textContent = String(n.summary || '').trim();
+        var link = $('dLink');
+        var safe = /^https?:\/\//i.test(n.url || '');
+        link.hidden = !safe;
+        if (safe) link.href = n.url;
+        var body = $('dBody');
+        body.textContent = '';
+        if (content === null) { body.textContent = '正在加载正文…'; return; }
+        if (!content) { body.textContent = '暂无正文，可点击「查看原文」。'; return; }
+        // 正文是远程 HTML，必须先清理再插入
+        var frag = DOMPurify.sanitize(content, { RETURN_DOM_FRAGMENT: true, FORBID_TAGS: ['style', 'form', 'iframe'], FORBID_ATTR: ['style'] });
+        Array.prototype.forEach.call(frag.querySelectorAll('img'), function (img) {
+          img.referrerPolicy = 'no-referrer'; img.loading = 'lazy';
+        });
+        body.appendChild(frag);
+      }
+
+      function openDetail(n) {
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+        overlay.scrollTop = 0;
+        fillDetail(n, n.content ? n.content : null);
+        if (n.content) return;
+        if (!n.id) { fillDetail(n, ''); return; }
+        api('detail', { key: keyIn.value.trim(), id: n.id }).then(function (r) {
+          if (overlay.hidden || $('dTitle').textContent !== (n.title || '')) return;
+          n.content = (r && r.content) || '';
+          fillDetail(Object.assign({}, n, r || {}), n.content);
+        }).catch(function (e) {
+          $('dBody').textContent = '正文加载失败：' + (e.message === 'NO_SERVER' ? '无法连接本地服务' : e.message);
+        });
+      }
+
+      $('dClose').addEventListener('click', closeDetail);
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) closeDetail(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !overlay.hidden) closeDetail(); });
+
+      // ===== 其他 =====
+      $('saveBtn').addEventListener('click', function () {
+        try { localStorage.setItem(KEY_STORE, keyIn.value.trim()); } catch (e) { }
+        load();
+      });
+      $('reloadBtn').addEventListener('click', load);
+      $('pageSize').addEventListener('change', load);
+      $('filter').addEventListener('input', render);
+      keyIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('saveBtn').click(); });
+
+      $('copyBtn').addEventListener('click', function () {
+        if (!items.length) { tip.textContent = '没有可复制的内容'; return; }
+        var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+        var text = '【每日新闻摘要 ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '】\n\n' +
+          items.map(function (n, i) {
+            return (i + 1) + '. ' + (n.title || '') + (n.author_name ? '（' + n.author_name + '）' : '') + '\n' + String(n.summary || '').trim();
+          }).join('\n\n');
+        function done() { tip.textContent = '已复制 ✓'; }
+        function fallback() {
+          var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { tip.textContent = '复制失败'; }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+        else fallback();
+      });
+
+      try { keyIn.value = localStorage.getItem(KEY_STORE) || ''; } catch (e) { }
+      load();
+    })();
+  </script>
+</body>
+
+</html>

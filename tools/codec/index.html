@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL / Unicode 编解码 - 工具集</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/css/common.css" />
+  <link rel="stylesheet" href="../../assets/css/timecode.css" />
+  <link rel="stylesheet" href="codec.css" />
+</head>
+
+<body>
+  <header class="app-header">
+    <a class="brand" href="../../index.html" title="返回首页"><span class="brand-mark">T</span>工具集</a>
+    <span class="crumb">URL / Unicode 编解码</span>
+  </header>
+
+  <div class="page">
+    <h1 class="page-title">URL / Unicode 编解码</h1>
+    <p class="page-sub">输入后实时转换，支持 URL 编码解码，以及 \uXXXX、&amp;#x;、U+ 等多种 Unicode 写法</p>
+
+    <div class="card">
+      <div class="bar">
+        <div class="seg" id="toolSeg" role="tablist">
+          <button type="button" class="tab on" data-v="url">URL 编解码</button>
+          <button type="button" class="tab" data-v="uni">Unicode 编解码</button>
+        </div>
+        <div class="seg" id="dirSeg" role="tablist">
+          <button type="button" class="tab on" data-v="enc">编码</button>
+          <button type="button" class="tab" data-v="dec">解码</button>
+        </div>
+      </div>
+
+      <!-- URL 选项 -->
+      <div class="opts" id="optUrl">
+        <div class="field">
+          <label for="urlMode">编码范围（仅编码时有效）</label>
+          <select id="urlMode">
+            <option value="comp" selected>参数/片段（encodeURIComponent，编码 / ? &amp; = 等）</option>
+            <option value="full">完整网址（encodeURI，保留 / ? &amp; = 等）</option>
+          </select>
+        </div>
+        <label class="chk"><input type="checkbox" id="urlPlus" /> 空格用 + 表示（编码）/ + 还原为空格（解码）</label>
+      </div>
+
+      <!-- Unicode 选项 -->
+      <div class="opts" id="optUni" hidden>
+        <div class="field">
+          <label for="uniFmt">编码格式（解码时自动识别所有格式）</label>
+          <select id="uniFmt">
+            <option value="js" selected>\u4F60\u597D（JS / JSON）</option>
+            <option value="es6">\u{4F60}\u{597D}（ES6）</option>
+            <option value="hex">&amp;#x4F60;&amp;#x597D;（HTML 十六进制）</option>
+            <option value="dec">&amp;#20320;&amp;#22909;（HTML 十进制）</option>
+            <option value="up">U+4F60 U+597D</option>
+          </select>
+        </div>
+        <label class="chk"><input type="checkbox" id="uniAll" /> 编码全部字符（默认只编码非 ASCII 字符）</label>
+      </div>
+
+      <div class="io">
+        <div class="pane">
+          <label for="src" id="srcLabel">原文</label>
+          <textarea id="src" rows="10" spellcheck="false" placeholder="在这里输入内容"></textarea>
+        </div>
+        <div class="pane">
+          <label for="dst" id="dstLabel">结果</label>
+          <textarea id="dst" rows="10" spellcheck="false" readonly placeholder="转换结果"></textarea>
+        </div>
+      </div>
+
+      <div class="msg" id="msg"></div>
+      <div class="actions">
+        <button class="btn" id="copyBtn">复制结果</button>
+        <button class="btn secondary" id="swapBtn">结果作为输入并反向转换</button>
+        <button class="btn secondary" id="clearBtn">清空</button>
+      </div>
+      <div class="copy-tip" id="info"></div>
+    </div>
+
+    <div class="card explain" style="margin-top:20px">
+      <div class="sec-title">说明</div>
+      <h3>URL 编码</h3>
+      <ul>
+        <li>参数/片段模式用于单个参数值，会编码 <code>/ ? &amp; = # :</code> 等保留字符。</li>
+        <li>完整网址模式用于整条网址，保留这些结构字符，只编码中文、空格等。</li>
+        <li>中文按 UTF-8 编码，例如“你”为 <code>%E4%BD%A0</code>。</li>
+      </ul>
+      <h3>Unicode 编码</h3>
+      <ul>
+        <li>解码可识别
+          <code>\uXXXX</code>、<code>\u{X}</code>、<code>\xHH</code>、<code>%uXXXX</code>、<code>&amp;#xHH;</code>、<code>&amp;#NN;</code>、<code>U+XXXX</code>，同一段文本里可混用。
+        </li>
+        <li>\uXXXX 格式下，emoji 等超出基本平面的字符会写成两个代理项，例如 <code>\uD83D\uDE00</code>。</li>
+        <li>U+ 格式每项后面会加一个空格，避免相邻项连在一起无法分开。</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="app-footer">内容仅在当前浏览器中处理</footer>
+
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var src = $('src'), dst = $('dst'), msg = $('msg'), info = $('info');
+      var tool = 'url', dir = 'enc';
+
+      function hex(n, len) {
+        var s = n.toString(16).toUpperCase();
+        while (s.length < len) s = '0' + s;
+        return s;
+      }
+
+      // ===== URL =====
+      function urlConvert(s) {
+        var plus = $('urlPlus').checked;
+        if (dir === 'enc') {
+          var r = $('urlMode').value === 'full' ? encodeURI(s) : encodeURIComponent(s);
+          return plus ? r.replace(/%20/g, '+') : r;
+        }
+        return decodeURIComponent(plus ? s.replace(/\+/g, ' ') : s);
+      }
+
+      // ===== Unicode =====
+      function uniEncode(s) {
+        var fmt = $('uniFmt').value, all = $('uniAll').checked, out = '';
+        Array.from(s).forEach(function (ch) {
+          var cp = ch.codePointAt(0);
+          if (!all && cp < 128) { out += ch; return; }
+          switch (fmt) {
+            case 'js':
+              if (cp > 0xFFFF) {
+                var v = cp - 0x10000;
+                out += '\\u' + hex(0xD800 + (v >> 10), 4) + '\\u' + hex(0xDC00 + (v & 0x3FF), 4);
+              } else out += '\\u' + hex(cp, 4);
+              break;
+            case 'es6': out += '\\u{' + hex(cp, 1) + '}'; break;
+            case 'hex': out += '&#x' + hex(cp, 1) + ';'; break;
+            case 'dec': out += '&#' + cp + ';'; break;
+            default: out += 'U+' + hex(cp, 4) + ' ';
+          }
+        });
+        return fmt === 'up' ? out.replace(/ $/, '') : out;
+      }
+
+      function uniDecode(s) {
+        var re = /\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})|%u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})|&#[xX]([0-9a-fA-F]{1,6});|&#(\d{1,7});|U\+([0-9a-fA-F]{4,6}) ?/g;
+        return s.replace(re, function (m, a, b, c, d, e, f, g) {
+          var cp;
+          if (a) cp = parseInt(a, 16);
+          else if (b) cp = parseInt(b, 16);
+          else if (c) cp = parseInt(c, 16);
+          else if (d) cp = parseInt(d, 16);
+          else if (e) cp = parseInt(e, 16);
+          else if (f) cp = parseInt(f, 10);
+          else cp = parseInt(g, 16);
+          if (cp > 0x10FFFF) return m;
+          // 单独的代理项直接按码元输出，相邻的 \uD83D\uDE00 会在字符串中自然拼成一个字符
+          return cp >= 0xD800 && cp <= 0xDFFF ? String.fromCharCode(cp) : String.fromCodePoint(cp);
+        });
+      }
+
+      function run() {
+        msg.textContent = '';
+        info.textContent = '';
+        var s = src.value;
+        if (!s) { dst.value = ''; return; }
+        try {
+          dst.value = tool === 'url' ? urlConvert(s) : (dir === 'enc' ? uniEncode(s) : uniDecode(s));
+        } catch (e) {
+          dst.value = '';
+          msg.textContent = e instanceof URIError
+            ? '解码失败：存在不合法的 % 编码序列（例如 % 后不是两位十六进制，或不是有效的 UTF-8）'
+            : '转换失败：' + e.message;
+          return;
+        }
+        info.textContent = '输入 ' + Array.from(s).length + ' 字符，输出 ' + Array.from(dst.value).length + ' 字符';
+      }
+
+      function refreshLabels() {
+        $('optUrl').hidden = tool !== 'url';
+        $('optUni').hidden = tool !== 'uni';
+        $('srcLabel').textContent = dir === 'enc' ? '原文' : (tool === 'url' ? 'URL 编码文本' : 'Unicode 转义文本');
+        $('dstLabel').textContent = dir === 'enc' ? (tool === 'url' ? 'URL 编码结果' : 'Unicode 编码结果') : '解码结果';
+      }
+
+      function bindSeg(id, setter) {
+        $(id).addEventListener('click', function (e) {
+          var b = e.target.closest('.tab');
+          if (!b) return;
+          Array.prototype.forEach.call($(id).children, function (x) { x.classList.toggle('on', x === b); });
+          setter(b.getAttribute('data-v'));
+          refreshLabels();
+          run();
+        });
+      }
+      bindSeg('toolSeg', function (v) { tool = v; });
+      bindSeg('dirSeg', function (v) { dir = v; });
+
+      src.addEventListener('input', run);
+      ['urlMode', 'urlPlus', 'uniFmt', 'uniAll'].forEach(function (id) { $(id).addEventListener('change', run); });
+
+      function setDir(v) {
+        dir = v;
+        Array.prototype.forEach.call($('dirSeg').children, function (x) { x.classList.toggle('on', x.getAttribute('data-v') === v); });
+      }
+
+      $('swapBtn').addEventListener('click', function () {
+        if (!dst.value) return;
+        src.value = dst.value;
+        setDir(dir === 'enc' ? 'dec' : 'enc');
+        refreshLabels();
+        run();
+      });
+
+      $('clearBtn').addEventListener('click', function () { src.value = ''; run(); src.focus(); });
+
+      $('copyBtn').addEventListener('click', function () {
+        if (!dst.value) { msg.textContent = '没有可复制的结果'; return; }
+        function done() { info.textContent = '已复制 ✓'; }
+        function fallback() {
+          dst.select();
+          try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = '复制失败，请手动复制'; }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(dst.value).then(done).catch(fallback);
+        } else { fallback(); }
+      });
+
+      refreshLabels();
+    })();
+  </script>
+</body>
+
+</html>

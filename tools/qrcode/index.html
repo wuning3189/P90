@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二维码生成 - 工具集</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/css/common.css" />
+  <link rel="stylesheet" href="../../assets/css/timecode.css" />
+  <link rel="stylesheet" href="qrcode.css" />
+</head>
+
+<body>
+  <header class="app-header">
+    <a class="brand" href="../../index.html" title="返回首页"><span class="brand-mark">T</span>工具集</a>
+    <span class="crumb">二维码生成</span>
+  </header>
+
+  <div class="page">
+    <h1 class="page-title">二维码生成</h1>
+    <p class="page-sub">支持文本、链接、名片、WiFi、图片、音频、视频，实时预览，可下载 PNG 或复制图片</p>
+
+    <div class="layout qr-layout">
+      <!-- 左侧：内容 -->
+      <div class="card">
+        <div class="sec-title">内容</div>
+        <div class="sec-sub">选择类型并填写内容，二维码会自动更新</div>
+
+        <div class="type-tabs" id="tabs" role="tablist"></div>
+        <div id="form"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+
+      <!-- 右侧：预览 -->
+      <div class="card">
+        <div class="sec-title">预览与样式</div>
+        <div class="sec-sub">&nbsp;</div>
+
+        <div class="qr-stage" id="stage">
+          <canvas id="cv" width="280" height="280"></canvas>
+          <div class="qr-empty" id="empty">请先填写内容</div>
+        </div>
+
+        <div class="opts">
+          <div class="field">
+            <label for="size">尺寸</label>
+            <select id="size">
+              <option value="256">256 px</option>
+              <option value="512" selected>512 px</option>
+              <option value="1024">1024 px</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ecl">容错率</label>
+            <select id="ecl">
+              <option value="L">L（7%，容量最大）</option>
+              <option value="M" selected>M（15%）</option>
+              <option value="Q">Q（25%）</option>
+              <option value="H">H（30%）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fg">前景色</label>
+            <input id="fg" type="color" value="#000000" />
+          </div>
+          <div class="field">
+            <label for="bg">背景色</label>
+            <input id="bg" type="color" value="#ffffff" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="dlBtn">下载 PNG</button>
+          <button class="btn secondary" id="copyBtn">复制图片</button>
+        </div>
+        <div class="copy-tip" id="info"></div>
+      </div>
+    </div>
+
+    <div class="card explain">
+      <div class="sec-title">说明</div>
+      <ul>
+        <li>二维码只能存放文字，不能直接存放文件。图片、音频、视频需要填写文件的网络地址，扫码后由手机打开播放。</li>
+        <li>图片类型可以选择本地小图片，转成内嵌数据后写入二维码，但容量有限，通常只适用于几 KB 以内的图片。</li>
+        <li>内容越长，二维码越密，扫码越难。长内容可降低容错率，或先换成短链接。</li>
+        <li>颜色对比度太低会影响识别，建议深色前景配浅色背景。</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="app-footer">内容仅在当前浏览器中处理</footer>
+
+  <script src="../../assets/libs/qrcode.js"></script>
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var tabsEl = $('tabs'), formEl = $('form'), msg = $('msg');
+      var cv = $('cv'), emptyEl = $('empty'), info = $('info');
+      var sizeSel = $('size'), eclSel = $('ecl'), fgIn = $('fg'), bgIn = $('bg');
+
+      // 二维码按 UTF-8 编码，保证中文正常
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+      var imgData = '';   // 图片类型：本地图片转成的 data URL
+
+      // 每种类型：字段定义 + 生成文本的函数
+      function esc(s) { return String(s).replace(/([\\;,:"])/g, '\\$1'); }
+      function vEsc(s) { return String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([;,])/g, '\\$1'); }
+      function toUrl(s) {
+        s = s.trim();
+        if (!s) return '';
+        return /^[a-z][a-z0-9+.\-]*:/i.test(s) ? s : 'https://' + s;
+      }
+      function v(id) { var e = $(id); return e ? e.value.trim() : ''; }
+
+      var TYPES = [
+        {
+          key: 'text', name: '文本',
+          fields: [{ id: 'f_text', label: '文本内容', kind: 'area', ph: '输入任意文字' }],
+          build: function () { return $('f_text').value; }
+        },
+        {
+          key: 'url', name: '链接',
+          fields: [{ id: 'f_url', label: '网址', ph: 'https://example.com', hint: '没有写协议时自动补 https://' }],
+          build: function () { return toUrl(v('f_url')); }
+        },
+        {
+          key: 'vcard', name: '名片',
+          fields: [
+            { id: 'f_name', label: '姓名', ph: '张三' },
+            { id: 'f_org', label: '公司', ph: '' },
+            { id: 'f_title', label: '职位', ph: '' },
+            { id: 'f_tel', label: '电话', ph: '13800000000' },
+            { id: 'f_mail', label: '邮箱', ph: 'name@example.com' },
+            { id: 'f_site', label: '网址', ph: 'https://' },
+            { id: 'f_addr', label: '地址', ph: '' }
+          ],
+          build: function () {
+            if (!v('f_name') && !v('f_tel') && !v('f_mail')) return '';
+            var L = ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + vEsc(v('f_name')) + ';;;;', 'FN:' + vEsc(v('f_name'))];
+            if (v('f_org')) L.push('ORG:' + vEsc(v('f_org')));
+            if (v('f_title')) L.push('TITLE:' + vEsc(v('f_title')));
+            if (v('f_tel')) L.push('TEL;TYPE=CELL:' + vEsc(v('f_tel')));
+            if (v('f_mail')) L.push('EMAIL:' + vEsc(v('f_mail')));
+            if (v('f_site')) L.push('URL:' + v('f_site'));
+            if (v('f_addr')) L.push('ADR:;;' + vEsc(v('f_addr')) + ';;;;');
+            L.push('END:VCARD');
+            return L.join('\n');
+          }
+        },
+        {
+          key: 'wifi', name: 'WiFi',
+          fields: [
+            { id: 'f_ssid', label: '网络名称（SSID）', ph: 'MyWiFi' },
+            { id: 'f_pwd', label: '密码', ph: '', kind: 'text' },
+            { id: 'f_enc', label: '加密方式', kind: 'select', opts: [['WPA', 'WPA/WPA2/WPA3'], ['WEP', 'WEP'], ['nopass', '无密码']] },
+            { id: 'f_hid', label: '隐藏网络', kind: 'select', opts: [['0', '否'], ['1', '是']] }
+          ],
+          build: function () {
+            var ssid = $('f_ssid').value;
+            if (!ssid) return '';
+            var enc = v('f_enc');
+            return 'WIFI:T:' + (enc === 'nopass' ? 'nopass' : enc) + ';S:' + esc(ssid) + ';' +
+              (enc === 'nopass' ? '' : 'P:' + esc($('f_pwd').value) + ';') +
+              (v('f_hid') === '1' ? 'H:true;' : '') + ';';
+          }
+        },
+        {
+          key: 'image', name: '图片',
+          fields: [
+            { id: 'f_img', label: '图片地址', ph: 'https://example.com/photo.jpg', hint: '扫码后在手机上打开图片' },
+            { id: 'f_imgfile', label: '或选择本地小图片', kind: 'file', accept: 'image/*', hint: '转成内嵌数据，容量有限，仅适合几 KB 的图片' }
+          ],
+          build: function () { return imgData || toUrl(v('f_img')); }
+        },
+        {
+          key: 'audio', name: '音频',
+          fields: [{ id: 'f_audio', label: '音频地址', ph: 'https://example.com/music.mp3', hint: '填写音频文件或播放页的网址' }],
+          build: function () { return toUrl(v('f_audio')); }
+        },
+        {
+          key: 'video', name: '视频',
+          fields: [{ id: 'f_video', label: '视频地址', ph: 'https://example.com/movie.mp4', hint: '填写视频文件或播放页的网址' }],
+          build: function () { return toUrl(v('f_video')); }
+        }
+      ];
+      var cur = TYPES[0];
+
+      function renderForm() {
+        formEl.textContent = '';
+        imgData = '';
+        cur.fields.forEach(function (f) {
+          var wrap = document.createElement('div'); wrap.className = 'field';
+          var lb = document.createElement('label'); lb.htmlFor = f.id; lb.textContent = f.label;
+          var el;
+          if (f.kind === 'area') {
+            el = document.createElement('textarea'); el.rows = 6;
+          } else if (f.kind === 'select') {
+            el = document.createElement('select');
+            f.opts.forEach(function (o) {
+              var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; el.appendChild(op);
+            });
+          } else {
+            el = document.createElement('input');
+            el.type = f.kind === 'file' ? 'file' : 'text';
+            if (f.accept) el.accept = f.accept;
+            el.autocomplete = 'off';
+          }
+          el.id = f.id;
+          if (f.ph) el.placeholder = f.ph;
+          wrap.appendChild(lb); wrap.appendChild(el);
+          if (f.hint) {
+            var h = document.createElement('div'); h.className = 'hint'; h.textContent = f.hint; wrap.appendChild(h);
+          }
+          formEl.appendChild(wrap);
+        });
+        var fileEl = $('f_imgfile');
+        if (fileEl) {
+          fileEl.addEventListener('change', function () {
+            var file = fileEl.files[0];
+            imgData = '';
+            if (!file) { draw(); return; }
+            var rd = new FileReader();
+            rd.onload = function () { imgData = String(rd.result); draw(); };
+            rd.readAsDataURL(file);
+          });
+        }
+        draw();
+      }
+
+      function renderTabs() {
+        TYPES.forEach(function (t) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'tab'; b.textContent = t.name; b.setAttribute('role', 'tab');
+          b.addEventListener('click', function () {
+            cur = t;
+            Array.prototype.forEach.call(tabsEl.children, function (x) { x.classList.toggle('on', x === b); });
+            renderForm();
+          });
+          if (t === cur) b.classList.add('on');
+          tabsEl.appendChild(b);
+        });
+      }
+
+      var hasCode = false;
+
+      function draw() {
+        msg.textContent = '';
+        info.textContent = '';
+        var text = cur.build();
+        var size = parseInt(sizeSel.value, 10);
+        if (!text) {
+          hasCode = false;
+          emptyEl.style.display = ''; cv.style.display = 'none';
+          return;
+        }
+        var qr = qrcode(0, eclSel.value);
+        try {
+          qr.addData(text);
+          qr.make();
+        } catch (e) {
+          hasCode = false;
+          emptyEl.style.display = ''; emptyEl.textContent = '内容过长，无法生成';
+          cv.style.display = 'none';
+          msg.textContent = '内容太长，超出二维码容量。请缩短内容或降低容错率。';
+          return;
+        }
+        emptyEl.textContent = '请先填写内容';
+        emptyEl.style.display = 'none'; cv.style.display = '';
+
+        var n = qr.getModuleCount(), margin = 4, total = n + margin * 2;
+        cv.width = size; cv.height = size;
+        var c = cv.getContext('2d');
+        c.fillStyle = bgIn.value; c.fillRect(0, 0, size, size);
+        c.fillStyle = fgIn.value;
+        var cell = size / total;
+        for (var r = 0; r < n; r++) {
+          for (var col = 0; col < n; col++) {
+            if (!qr.isDark(r, col)) continue;
+            var x0 = Math.round((col + margin) * cell), y0 = Math.round((r + margin) * cell);
+            var x1 = Math.round((col + margin + 1) * cell), y1 = Math.round((r + margin + 1) * cell);
+            c.fillRect(x0, y0, x1 - x0, y1 - y0);
+          }
+        }
+        hasCode = true;
+        info.textContent = '内容 ' + text.length + ' 字符，二维码 ' + n + '×' + n + ' 模块';
+      }
+
+      formEl.addEventListener('input', function (e) {
+        if (e.target.id === 'f_imgfile') return;
+        if (e.target.id === 'f_img') imgData = '';
+        draw();
+      });
+      formEl.addEventListener('change', function (e) { if (e.target.tagName === 'SELECT') draw(); });
+      [sizeSel, eclSel, fgIn, bgIn].forEach(function (el) { el.addEventListener('input', draw); });
+
+      function stamp() {
+        var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+        return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+      }
+
+      $('dlBtn').addEventListener('click', function () {
+        if (!hasCode) { msg.textContent = '请先填写内容'; return; }
+        cv.toBlob(function (blob) {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = '二维码_' + cur.name + '_' + stamp() + '.png';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        }, 'image/png');
+      });
+
+      $('copyBtn').addEventListener('click', function () {
+        if (!hasCode) { msg.textContent = '请先填写内容'; return; }
+        if (!(navigator.clipboard && window.ClipboardItem)) {
+          msg.textContent = '当前环境不支持复制图片，请使用下载。用本地服务（localhost）打开后通常可用。';
+          return;
+        }
+        cv.toBlob(function (blob) {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () {
+            info.textContent = '已复制图片 ✓';
+          }).catch(function () { msg.textContent = '复制失败，请使用下载'; });
+        }, 'image/png');
+      });
+
+      renderTabs();
+      renderForm();
+    })();
+  </script>
+</body>
+
+</html>

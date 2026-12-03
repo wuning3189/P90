@@ -7,7 +7,7 @@
   <meta name="description" content="本地 H5 工具集：文档导出、时间码转换等" />
   <title>工具集</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="common.css" />
+  <link rel="stylesheet" href="assets/css/common.css" />
   <style>
     .hero {
       padding: 56px 24px 34px;
@@ -207,7 +207,7 @@
       {
         name: "Markdown 文档导出",
         desc: "在浏览器里把 Markdown 转成 Word 或 PDF，右侧实时显示 A4 版式预览，支持表格、代码块、本地图片和分页符。",
-        href: "markdown-export.html",
+        href: "tools/markdown-export/index.html",
         icon: "MD",
         color: "#4f6cf7",
         tag: "文档"
@@ -215,15 +215,47 @@
       {
         name: "P90计算",
         desc: "把 时:分:秒:帧 换成 时:分:秒.百分秒，记录多次测试的开始与结束，自动算出 P90 耗时并导出 Excel。",
-        href: "timecode-converter.html",
+        href: "tools/p90/index.html",
         icon: "TC",
         color: "#0f9d8a",
         tag: "测试"
       },
       {
+        name: "二维码生成",
+        desc: "快速生成文本、链接、名片、WiFi、图片、音频、视频二维码，可调尺寸、容错率和颜色，支持下载 PNG 与复制图片。",
+        href: "tools/qrcode/index.html",
+        icon: "QR",
+        color: "#e11d48",
+        tag: "生成"
+      },
+      {
+        name: "URL / Unicode 编解码",
+        desc: "URL 编码解码（参数或完整网址），Unicode 与 \\uXXXX、&#x;、U+ 等写法互转，输入即转换，解码时自动识别格式。",
+        href: "tools/codec/index.html",
+        icon: "%u",
+        color: "#0284c7",
+        tag: "开发"
+      },
+      {
+        name: "彩票开奖与模拟摇奖",
+        desc: "查询双色球、大乐透往期开奖号码和各奖级，并按官方选号规则随机生成模拟号码。仅供娱乐。",
+        href: "tools/lottery/index.html",
+        icon: "🎱",
+        color: "#dc2626",
+        tag: "娱乐"
+      },
+      {
+        name: "每日新闻摘要",
+        desc: "查看最新新闻的 AI 摘要和完整正文，支持关键字筛选、一键复制今日简报。需要聚合数据接口 Key。",
+        href: "tools/news/index.html",
+        icon: "📰",
+        color: "#0891b2",
+        tag: "资讯"
+      },
+      {
         name: "JSON 格式化",
         desc: "格式化、压缩、校验和转义，定位语法错误，修复注释和单引号等写法，支持树形查看与路径查询。",
-        href: "json-formatter.html",
+        href: "tools/json-formatter/index.html",
         icon: "{ }",
         color: "#d97706",
         tag: "开发"
@@ -231,10 +263,18 @@
       {
         name: "时间戳转换",
         desc: "时间戳与日期互转，自动识别秒、毫秒、微秒、纳秒，支持时区、批量转换、时间差和时间推算。",
-        href: "timestamp.html",
+        href: "tools/timestamp/index.html",
         icon: "TS",
         color: "#7c3aed",
         tag: "开发"
+      },
+      {
+        name: "今日诗词",
+        desc: "根据时间、季节和天气推荐一句应景的古诗词，附出处、全诗与译文，可复制和换一句。需要联网。",
+        href: "tools/poem/index.html",
+        icon: "诗",
+        color: "#b45309",
+        tag: "资讯"
       }
     ];
 

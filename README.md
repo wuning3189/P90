@@ -2,16 +2,21 @@
 
 一组在浏览器本地运行的小工具，不依赖 Vue 和构建工具，内容只在当前浏览器中处理，不上传。双击 `index.html` 即可使用。
 
-| 工具                   | 页面                      | 说明                                   |
-| ---------------------- | ------------------------- | -------------------------------------- |
-| Markdown 文档导出      | `markdown-export.html`    | Markdown 转 Word（.docx）或 PDF        |
-| P90 计算（时间码转换） | `timecode-converter.html` | 时间码换算、多次测试耗时统计、P90 计算 |
-| JSON 格式化            | `json-formatter.html`     | 格式化、压缩、校验、转义、树形查看     |
-| 时间戳转换             | `timestamp.html`          | 时间戳与日期互转、批量转换、时间差     |
+| 工具                       | 页面                     | 说明                                                                            |
+| -------------------------- | ------------------------ | ------------------------------------------------------------------------------- |
+| Markdown 文档导出          | `tools/markdown-export/` | Markdown 转 Word（.docx）或 PDF                                                 |
+| P90 计算（时间码转换）     | `tools/p90/`             | 时间码换算、多次测试耗时统计、P90 计算                                          |
+| 彩票开奖与模拟摇奖（娱乐） | `tools/lottery/`         | 双色球、大乐透往期开奖，按规则随机生成模拟号码。双色球需先运行 `node server.js` |
+| 每日新闻摘要               | `tools/news/`            | 聚合数据 AI 新闻简报：摘要列表、正文详情。需接口 Key，并运行 `node server.js`   |
+| URL / Unicode 编解码       | `tools/codec/`           | URL 编码解码，Unicode 多种写法互转，输入即转换                                  |
+| 二维码生成                 | `tools/qrcode/`          | 文本、链接、名片、WiFi、图片、音频、视频二维码，下载 PNG 或复制图片             |
+| JSON 格式化                | `tools/json-formatter/`  | 格式化、压缩、校验、转义、树形查看                                              |
+| 时间戳转换                 | `tools/timestamp/`       | 时间戳与日期互转、批量转换、时间差                                              |
+| 今日诗词                   | `tools/poem/`            | 调用今日诗词接口，推荐应景古诗词，可看全诗与译文。需联网                        |
 
 ## 使用方法
 
-1. 双击 `index.html` 打开工具首页，点击卡片进入对应工具，也可以直接打开各个 `.html` 文件。
+1. 双击 `index.html` 打开工具首页，点击卡片进入对应工具，也可以直接打开 `tools/*/index.html`。
 2. 首页顶部的搜索框可按名称或说明筛选功能。
 
 如果用 `file://` 打开后图片加载、复制或导出异常，可以在本目录启动静态服务：
@@ -24,7 +29,7 @@ python -m http.server 8000
 
 ## 功能说明
 
-### P90 计算（`timecode-converter.html`）
+### P90 计算（`tools/p90/`）
 
 **时间码转换（左侧）**
 
@@ -47,7 +52,7 @@ python -m http.server 8000
 - 导出图片：生成同名 `.png`，内容有 P90 结果、统计值和明细表，取到 P90 的那一行用黄色高亮。图片用 Canvas 绘制，2 倍分辨率。
 - 导入数据：读取本工具导出的 `.xls`，恢复帧率、测试次数和各行的开始、结束时间，导入前会清空现有表格。导入后需再点「计算 P90」。
 
-### Markdown 文档导出（`markdown-export.html`）
+### Markdown 文档导出（`tools/markdown-export/`）
 
 1. 在左侧编辑 Markdown，右侧实时预览 A4 版式。
 2. 点击「导入 MD」载入 `.md` 文件。
@@ -66,19 +71,19 @@ python -m http.server 8000
 
 ## 目录结构
 
-| 文件                                              | 说明                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------ |
-| `index.html`                                      | 工具首页，功能列表。新增功能时在页面里的 `FEATURES` 数组追加一项   |
-| `markdown-export.html`                            | Markdown 导出页，用 `<script>` 标签加载各库                        |
-| `app.js`                                          | Markdown 导出页的全部业务逻辑：渲染、Word 导出、PDF 导出、页面交互 |
-| `timecode-converter.html`                         | P90 计算页，页面脚本写在文件内部                                   |
-| `common.css`                                      | 全站共用：色板、顶栏、页脚。新功能页先引入它，保证风格一致         |
-| `style.css`                                       | Markdown 导出页的样式                                              |
-| `timecode.css`                                    | P90 计算页的样式                                                   |
-| `components.css`、`ui.js`                         | 新功能页共用的组件样式，以及提示、复制、下载函数                   |
-| `json-formatter.html`、`json.css`、`json.js`      | JSON 格式化页                                                      |
-| `timestamp.html`、`timestamp.css`、`timestamp.js` | 时间戳转换页                                                       |
-| `libs/`                                           | 第三方库的浏览器版本，支持离线使用                                 |
+| 文件                                                | 说明                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| `index.html`                                        | 工具首页，功能列表。新增功能时在页面里的 `FEATURES` 数组追加一项   |
+| `tools/markdown-export/`                            | Markdown 导出页，用 `<script>` 标签加载各库                        |
+| `tools/markdown-export/app.js`                      | Markdown 导出页的全部业务逻辑：渲染、Word 导出、PDF 导出、页面交互 |
+| `tools/p90/`                                        | P90 计算页，页面脚本写在文件内部                                   |
+| `assets/css/common.css`                             | 全站共用：色板、顶栏、页脚。新功能页先引入它，保证风格一致         |
+| `tools/markdown-export/style.css`                   | Markdown 导出页的样式                                              |
+| `assets/css/timecode.css`                           | P90 计算页的样式                                                   |
+| `assets/css/components.css`、`assets/js/ui.js`      | 新功能页共用的组件样式，以及提示、复制、下载函数                   |
+| `tools/json-formatter/`、`json.css`、`json.js`      | JSON 格式化页                                                      |
+| `tools/timestamp/`、`timestamp.css`、`timestamp.js` | 时间戳转换页                                                       |
+| `assets/libs/`                                      | 第三方库的浏览器版本，支持离线使用                                 |
 
 ## 依赖库
 
@@ -111,10 +116,21 @@ P90 计算页不依赖第三方库。
 
 **其他**
 
-- `app.js` 由原 Vite 项目（`../MD格式转word`）的 `src/*.js` 合并生成。后续改功能直接编辑 `app.js` 即可。Markdown 导出页的已知问题未在此次整理中逐项验证。
+- `tools/markdown-export/app.js` 由原 Vite 项目（`../MD格式转word`）的 `src/*.js` 合并生成。后续改功能直接编辑 `tools/markdown-export/app.js` 即可。Markdown 导出页的已知问题未在此次整理中逐项验证。
 - 项目没有自动化测试和构建流程，改动后需要在浏览器里手动验证。
 
 ## 维护说明
 
-- 新增功能页：先引入 `common.css`，再在 `index.html` 的 `FEATURES` 数组追加一项。
-- 修改 Markdown 导出页样式编辑 `style.css`，修改 P90 计算页样式编辑 `timecode.css`。
+- 新增功能页：先引入 `assets/css/common.css`，再在 `index.html` 的 `FEATURES` 数组追加一项。
+- 修改 Markdown 导出页样式编辑 `tools/markdown-export/style.css`，修改 P90 计算页样式编辑 `assets/css/timecode.css`。
+
+
+## 目录结构
+
+```text
+index.html          首页
+server.js           本地服务与接口代理
+assets/             共用资源：css/、js/、libs/（第三方库）
+tools/<名称>/       每个工具一个目录：index.html 及其专属 css、js
+docs/               教程等文档
+```n
