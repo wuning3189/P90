@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>幸运大转盘</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="header">
+    <h1 class="title">幸运大转盘</h1>
+    <p class="subtitle">好运转起来 · 大奖等你拿</p>
+  </header>
+
+  <main class="main">
+    <section class="stage">
+      <div class="wheel-wrap" id="wheelWrap">
+        <div class="rim" id="rim"></div>
+        <canvas id="wheel" class="wheel"></canvas>
+        <button class="go-btn" id="goBtn" aria-label="开始抽奖">
+          <span class="go-text">GO</span>
+          <span class="go-sub">开始抽奖</span>
+        </button>
+      </div>
+      <div class="base"></div>
+
+      <div class="draw-bar">
+        <button class="draw-btn" data-draw="1"><b>单抽</b><small>1 次</small></button>
+        <button class="draw-btn hot" data-draw="5"><b>5 连抽</b><small>5 次</small></button>
+        <button class="draw-btn hot" data-draw="10"><b>10 连抽</b><small>10 次</small><i class="tag">超值</i></button>
+      </div>
+
+      <div class="draw-tray" id="drawTray">
+        <div class="tray-head">
+          <span id="trayTitle">连抽进行中…</span>
+          <button class="btn btn-ghost btn-sm" id="skipBtn">跳过动画 ⏭</button>
+        </div>
+        <div class="tray-slots" id="traySlots"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>奖项一览</h2>
+          <button class="btn btn-gold" id="openConfig">⚙ 配置奖项</button>
+        </div>
+        <ul class="prize-list" id="prizeList"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>中奖记录</h2>
+          <button class="btn btn-ghost" id="clearHistory">清空</button>
+        </div>
+        <ul class="history" id="history"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 配置弹窗 -->
+  <div class="modal" id="configModal" aria-hidden="true">
+    <div class="modal-box config-box" role="dialog" aria-labelledby="configTitle">
+      <div class="modal-head">
+        <h3 id="configTitle">奖项与概率配置</h3>
+        <button class="icon-btn" data-close aria-label="关闭">✕</button>
+      </div>
+      <div class="config-tip">共 2–16 个奖项，概率合计须为 <b>100%</b>。</div>
+      <div class="config-table">
+        <div class="config-row config-row-head">
+          <span>图标</span><span>奖项名称</span><span>概率 %</span><span>颜色</span><span></span>
+        </div>
+        <div id="configRows"></div>
+      </div>
+      <div class="config-total" id="configTotal"></div>
+      <div class="config-actions">
+        <button class="btn btn-ghost" id="addPrize">＋ 添加奖项</button>
+        <button class="btn btn-ghost" id="equalProb">平均分配</button>
+        <button class="btn btn-ghost" id="normalizeProb">按比例凑满 100%</button>
+        <button class="btn btn-ghost" id="resetPrize">恢复默认</button>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-close>取消</button>
+        <button class="btn btn-gold" id="saveConfig">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结果弹窗 -->
+  <div class="modal" id="resultModal" aria-hidden="true">
+    <div class="modal-box result-box" id="resultBox" role="dialog" aria-labelledby="resultName">
+      <div class="result-bg"><div class="result-rays"></div></div>
+      <div class="result-ribbon" id="resultRibbon">恭喜中奖</div>
+      <button class="icon-btn result-close" data-close aria-label="关闭">✕</button>
+      <div class="result-hero">
+        <div class="result-halo"></div>
+        <div class="result-icon" id="resultIcon">🎁</div>
+        <span class="star s1">✦</span><span class="star s2">✦</span>
+        <span class="star s3">✦</span><span class="star s4">✦</span>
+      </div>
+      <div class="result-title" id="resultTitle">恭喜你获得</div>
+      <div class="result-ticket"><div class="result-name" id="resultName"></div></div>
+      <div class="result-note" id="resultNote">奖品已记入中奖记录</div>
+      <div class="result-actions">
+        <button class="btn btn-ghost" id="againBtn">再抽一次</button>
+        <button class="btn btn-gold" id="okBtn" data-close>开心收下</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 连抽结果弹窗 -->
+  <div class="modal" id="multiModal" aria-hidden="true">
+    <div class="modal-box result-box multi-box" role="dialog" aria-labelledby="multiRibbon">
+      <div class="result-bg"><div class="result-rays"></div></div>
+      <div class="result-ribbon" id="multiRibbon">10 连抽结果</div>
+      <button class="icon-btn result-close" data-close aria-label="关闭">✕</button>
+      <div class="multi-summary" id="multiSummary"></div>
+      <div class="multi-grid" id="multiGrid"></div>
+      <div class="result-actions">
+        <button class="btn btn-ghost" id="multiAgain">再来一次</button>
+        <button class="btn btn-gold" data-close>全部收下</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <canvas id="confetti" class="confetti"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
