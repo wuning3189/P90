@@ -1,44 +1,14 @@
 // 今日诗词：调用官方接口 v2.jinrishici.com，Token 存入 localStorage。
 // 接口须由浏览器直接调用（服务端调用会导致 IP 定位与推荐失效），因此不经过 server.js。
 (function () {
-  var API = 'https://v2.jinrishici.com';
-  var TOKEN_KEY = 'jinrishici-token';
+  var API = Jinrishici.API;
   var $ = function (id) { return document.getElementById(id); };
   var current = null;
   var history = [];
 
-  // 与官方浏览器 SDK 相同：GET /one.json，Token 放在查询参数里。
-  // 不能用自定义请求头 X-User-Token：会触发 CORS 预检，而接口对预检返回 403。
-  function fetchJson(url) {
-    var ctl = new AbortController();
-    var timer = setTimeout(function () { ctl.abort(); }, 10000);
-    return fetch(url, { credentials: 'include', signal: ctl.signal, cache: 'no-store' })
-      .then(function (r) {
-        clearTimeout(timer);
-        return r.json().then(function (j) {
-          if (!r.ok || j.status !== 'success') throw new Error(j.errMessage || 'HTTP ' + r.status);
-          return j;
-        });
-      }, function (e) { clearTimeout(timer); throw e; });
-  }
-
-  function loadSentence() {
-    var url = API + '/one.json?client=browser-sdk/1.2';
-    var token = localStorage.getItem(TOKEN_KEY);
-    return fetchJson(token ? url + '&X-User-Token=' + encodeURIComponent(token) : url).then(function (j) {
-      if (!token && j.token) localStorage.setItem(TOKEN_KEY, j.token);
-      return j;
-    }).catch(function (e) {
-      // Token 失效时清除，下次请求会重新获取
-      if (/token/i.test(e.message)) localStorage.removeItem(TOKEN_KEY);
-      throw e;
-    });
-  }
-
-  function infoText(d) {
-    var o = d.origin || {};
-    return '【' + (o.dynasty || '佚') + '】' + (o.author || '佚名') + '《' + (o.title || '无题') + '》';
-  }
+  var fetchJson = Jinrishici.fetchJson;
+  var loadSentence = Jinrishici.loadSentence;
+  var infoText = Jinrishici.infoText;
 
   function show(d) {
     current = d;
@@ -77,7 +47,7 @@
 
   // 官方 /info 接口：返回地区、天气、标签、北京时间。Token 由 loadSentence 保存后才可用。
   function loadEnv() {
-    var token = localStorage.getItem(TOKEN_KEY);
+    var token = Jinrishici.getToken();
     if (!token) return;
     fetchJson(API + '/info?X-User-Token=' + encodeURIComponent(token)).then(function (j) {
       var d = j.data || {};
@@ -169,17 +139,9 @@
   $('copyBtn').addEventListener('click', function () {
     if (!current) return;
     var text = current.content + '\n—— ' + infoText(current);
-    function done() { $('tip').textContent = '已复制 ✓'; }
-    function fallback() {
-      var a = document.createElement('textarea');
-      a.value = text;
-      document.body.appendChild(a);
-      a.select();
-      try { document.execCommand('copy'); done(); } catch (e) { $('msg').textContent = '复制失败，请手动复制'; }
-      a.remove();
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
-    else fallback();
+    copyTextQuiet(text).then(function (ok) {
+      if (ok) $('tip').textContent = '已复制 ✓'; else $('msg').textContent = '复制失败，请手动复制';
+    });
   });
 
   next();

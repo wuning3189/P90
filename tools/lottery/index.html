@@ -80,6 +80,7 @@
   </div>
   <footer class="app-footer">开奖数据来自中国福利彩票、中国体育彩票官方网站公开接口</footer>
 
+  <script src="../../assets/js/ui.js"></script>
   <script>
     (function () {
       var $ = function (id) { return document.getElementById(id); };
@@ -288,15 +289,7 @@
       }
 
       function copy(text, okMsg) {
-        function done() { $('tip').textContent = okMsg; }
-        function fallback() {
-          var ta = document.createElement('textarea');
-          ta.value = text; document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); done(); } catch (e) { $('tip').textContent = '复制失败，请手动复制'; }
-          document.body.removeChild(ta);
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
-        else fallback();
+        copyTextQuiet(text).then(function (ok) { $('tip').textContent = ok ? okMsg : '复制失败，请手动复制'; });
       }
 
       // ===== 切换 =====

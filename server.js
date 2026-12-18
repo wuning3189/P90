@@ -41,9 +41,12 @@ http.createServer((req, res) => {
   // 聚合数据 AI 新闻简报：/api/juhe/list 或 /api/juhe/detail，原样转发查询参数（含 key）
   const jm = url.pathname.match(/^\/api\/juhe\/(list|detail)$/);
   if (jm) {
+    // 只转发需要的参数，避免被当作任意请求代理
+    const allowed = new URLSearchParams();
+    ['key', 'page', 'page_size', 'id'].forEach((k) => { if (url.searchParams.has(k)) allowed.set(k, url.searchParams.get(k)); });
     const up = https.get({
       hostname: 'apis.juhe.cn',
-      path: '/fapigw/aibrief/' + jm[1] + url.search,
+      path: '/fapigw/aibrief/' + jm[1] + '?' + allowed.toString(),
       headers: { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0' },
       timeout: 15000
     }, (r) => {
@@ -57,14 +60,19 @@ http.createServer((req, res) => {
     });
     return;
   }
-  let rel = decodeURIComponent(url.pathname);
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end('Method Not Allowed'); }
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end('Bad Request'); }
+  if (rel.includes('\0')) { res.writeHead(400); return res.end('Bad Request'); }
   if (rel.endsWith('/')) rel += 'index.html';
   const file = path.normalize(path.join(ROOT, rel));
   if (!file.startsWith(ROOT + path.sep) || /(^|[\\/])\.[^\\/]/.test(path.relative(ROOT, file))) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
-    res.end(data);
+    const headers = { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' };
+    if (rel.startsWith('/assets/libs/')) headers['Cache-Control'] = 'public, max-age=86400';
+    res.writeHead(200, headers);
+    res.end(req.method === 'HEAD' ? undefined : data);
   });
 }).listen(PORT, '127.0.0.1', () => {
   console.log('已启动： http://localhost:' + PORT + '/   （按 Ctrl+C 停止）');

@@ -18,9 +18,11 @@
     timer = setTimeout(() => node.classList.remove("show"), 1600);
   };
 
-  window.copyText = async function (text, label) {
+  // 只复制，不弹提示；返回 Promise<boolean>。页面自带提示位置时使用。
+  window.copyTextQuiet = async function (text) {
     try {
       await navigator.clipboard.writeText(text);
+      return true;
     } catch (error) {
       const area = document.createElement("textarea");
       area.value = text;
@@ -30,13 +32,15 @@
       let ok = false;
       try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
       area.remove();
-      if (!ok) {
-        window.toast("复制失败，请手动复制", true);
-        return false;
-      }
+      return ok;
     }
-    window.toast(label || "已复制");
-    return true;
+  };
+
+  // 复制并用 toast 提示（需要引入 components.css）
+  window.copyText = async function (text, label) {
+    const ok = await window.copyTextQuiet(text);
+    window.toast(ok ? (label || "已复制") : "复制失败，请手动复制", !ok);
+    return ok;
   };
 
   window.downloadText = function (text, fileName, type) {

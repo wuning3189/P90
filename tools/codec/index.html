@@ -100,6 +100,7 @@
   </div>
   <footer class="app-footer">内容仅在当前浏览器中处理</footer>
 
+  <script src="../../assets/js/ui.js"></script>
   <script>
     (function () {
       var $ = function (id) { return document.getElementById(id); };
@@ -218,14 +219,7 @@
 
       $('copyBtn').addEventListener('click', function () {
         if (!dst.value) { msg.textContent = '没有可复制的结果'; return; }
-        function done() { info.textContent = '已复制 ✓'; }
-        function fallback() {
-          dst.select();
-          try { document.execCommand('copy'); done(); } catch (e) { msg.textContent = '复制失败，请手动复制'; }
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(dst.value).then(done).catch(fallback);
-        } else { fallback(); }
+        copyTextQuiet(dst.value).then(function (ok) { if (ok) info.textContent = '已复制 ✓'; else msg.textContent = '复制失败，请手动复制'; });
       });
 
       refreshLabels();

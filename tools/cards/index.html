@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>影视抽卡 - 工具集</title>
+  <link rel="stylesheet" href="cards.css">
+</head>
+
+<body>
+  <a href="../../index.html" style="position:fixed;top:10px;left:12px;z-index:50;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:13px/1.2 system-ui,sans-serif;text-decoration:none">← 首页</a>
+  <div class="stage" id="stage">
+    <div class="header">
+      <h1>影视抽卡</h1>
+      <p>选一张卡 · 翻出今日好片</p>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="hint" id="hint">请选择一张卡牌</div>
+    <div class="btns" id="btns">
+      <button id="play">▶ 立即观看</button>
+      <button id="again" class="ghost">重新洗牌</button>
+    </div>
+  </div>
+  <script>
+    // 示例数据,取自 tools/wheel/index.html,请替换为真实接口数据
+    const MOVIESlIST = [
+      { id: "872307", name: "欢迎来龙餐馆", subTitle: "沈腾蒋奇明以烟火对抗战火", pic: "http://m.cp12.wasu.tv/052700006B068AE91425BD1320581CF8", uri: "yunostv_yingshi://yingshi_detail/?id=872307&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "93", showType: "剧情;战争", labelName: "SVIP" },
+      { id: "988963", name: "八仙！", subTitle: "神仙天团集合“瞒天过海”", pic: "http://m.cp12.wasu.tv/052700006AEAFEAAC7AFFF1457B36F38", uri: "yunostv_yingshi://yingshi_detail/?id=988963&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "90", showType: "动画;喜剧;奇幻;冒险", labelName: "SVIP" },
+      { id: "987350", name: "蜘蛛侠：崭新之日", subTitle: "蜘蛛侠孤身开启破茧之路", pic: "http://m.cp12.wasu.tv/052700006AF5793AC7AFFF1369949232", uri: "yunostv_yingshi://yingshi_detail/?id=987350&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "91", showType: "科幻;动作;冒险", labelName: "付费" },
+      { id: "972357", name: "四渡", subTitle: "红军四渡赤水绝地反击", pic: "http://m.cp12.wasu.tv/052700006B002131C54DDA14705C277D", uri: "yunostv_yingshi://yingshi_detail/?id=972357&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "92", showType: "历史;战争;剧情", labelName: "SVIP" },
+      { id: "969409", name: "什么意思夫妇", subTitle: "离婚冷静期遇上灵魂互换", pic: "http://m.cp12.wasu.tv/052700006AB3A6F4140C6E14FB5EF6AB", uri: "yunostv_yingshi://yingshi_detail/?id=969409&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "", showType: "喜剧;家庭", labelName: "预告" },
+      { id: "960482", name: "穿普拉达的女王2", subTitle: "经典时尚职场史诗回归", pic: "http://m.cp12.wasu.tv/052700006AFACBBD1FD841132B336A90", uri: "yunostv_yingshi://yingshi_detail/?id=960482&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "80", showType: "剧情;喜剧", labelName: "付费" },
+      { id: "872609", name: "侦战", subTitle: "双密室奇案探员极限破局", pic: "http://m.cp12.wasu.tv/052700006B10D082140C6E146A4F8103", uri: "yunostv_yingshi://yingshi_detail/?id=872609&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "", showType: "犯罪;悬疑;动作;剧情", labelName: "预告" },
+      { id: "1208912", name: "疍家风云", subTitle: "岭南沙田疍民水上抗敌", pic: "http://m.cp12.wasu.tv/052700006B054926140C6E13FB203862", uri: "yunostv_yingshi://yingshi_detail/?id=1208912&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "60", showType: "动画;冒险;历史", labelName: "首播" },
+      { id: "1197605", name: "狼蛇行动", subTitle: "顶级特工生死入局正邪相搏", pic: "http://m.cp12.wasu.tv/052700006AF6BBB1C54DDA14700CF81B", uri: "yunostv_yingshi://yingshi_detail/?id=1197605&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", score: "64", showType: "动作;犯罪;剧情", labelName: "SVIP" }
+    ];
+
+    const COLS = 3, ROWS = 3, COUNT = COLS * ROWS;
+    const $ = id => document.getElementById(id);
+    const stage = $('stage'), grid = $('grid'), hint = $('hint'), btns = $('btns'), playBtn = $('play'), againBtn = $('again');
+    const GRADS = [['#ff7a9c', '#6a2bd9'], ['#38b6ff', '#1a2f9a'], ['#ffb347', '#c2410c'], ['#5ee6a8', '#0f6b5a'], ['#c084fc', '#4c1d95']];
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cssUrl = u => /^(https?:|\/|\.\/|\.\.\/|data:image\/)/i.test(u) ? String(u).replace(/[\u0000-\u001f]/g, '').replace(/["\\()]/g, '\\$&') : '';
+
+    let slots = [], picked = null, locked = false;
+
+    function fit() {
+      const s = Math.min(innerWidth / 1220, innerHeight / 2160);
+      stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+    }
+
+    function shuffle(a) {
+      a = a.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+
+    function frontHtml(m, i) {
+      const g = GRADS[i % GRADS.length], url = m.pic ? cssUrl(m.pic) : '';
+      const bg = (url ? 'url("' + url + '"),' : '') + 'linear-gradient(135deg,' + g[0] + ',' + g[1] + ')';
+      const tags = String(m.showType || '').split(';').filter(Boolean).slice(0, 3).join(' · ');
+      return '<div class="pic" style="background-image:' + esc(bg) + '"></div>' +
+        (m.labelName ? '<div class="lb">' + esc(m.labelName) + '</div>' : '') +
+        (m.score ? '<div class="sc">' + (parseFloat(m.score) / 10).toFixed(1) + '</div>' : '') +
+        '<div class="info"><div class="nm">' + esc(m.name) + '</div><div class="tg">' + esc(tags) + '</div></div>';
+    }
+
+    function deal() {
+      const list = shuffle(MOVIESlIST).slice(0, COUNT);
+      picked = null; locked = false;
+      grid.innerHTML = ''; slots = [];
+      list.forEach((m, i) => {
+        const el = document.createElement('div');
+        el.className = 'slot'; el.tabIndex = 0; el.setAttribute('role', 'button');
+        el.innerHTML = '<div class="inner"><div class="face back"><b>?</b></div><div class="face front">' + frontHtml(m, i) + '</div></div>';
+        el.addEventListener('click', () => pick(i));
+        el.movie = m; grid.appendChild(el); slots.push(el);
+      });
+      hint.textContent = '请选择一张卡牌';
+      btns.classList.remove('show');
+      if (slots[0]) slots[0].focus();
+    }
+
+    function pick(i) {
+      if (locked) return; locked = true; picked = slots[i];
+      picked.classList.add('flip', 'win');
+      slots.forEach((s, k) => { if (k !== i) s.classList.add('dim'); });
+      hint.textContent = '今日推荐:' + picked.movie.name;
+      setTimeout(() => {
+        // 其余卡牌依次翻开,方便看看错过了什么
+        slots.forEach((s, k) => { if (k !== i) setTimeout(() => s.classList.add('flip'), k * 90); });
+        btns.classList.add('show'); playBtn.focus();
+      }, 800);
+    }
+
+    function play() {
+      if (!picked) return;
+      const m = picked.movie;
+      // 电视端用 uri 拉起影视详情页;浏览器里仅提示
+      if (m.uri) { try { location.href = m.uri; } catch (e) { } }
+    }
+
+    playBtn.addEventListener('click', play);
+    againBtn.addEventListener('click', deal);
+
+    // 方向键 / 遥控器 在 3x3 卡牌之间移动焦点,确认键翻牌
+    // 遥控器按键归一化:方向键 / 确认键(Enter、DPAD_CENTER=23、空格)
+    function keyOf(e) {
+      const k = e.key, c = e.keyCode;
+      if (k === 'ArrowLeft' || c === 37) return 'L';
+      if (k === 'ArrowRight' || c === 39) return 'R';
+      if (k === 'ArrowUp' || c === 38) return 'U';
+      if (k === 'ArrowDown' || c === 40) return 'D';
+      if (k === 'Enter' || k === ' ' || c === 13 || c === 23 || c === 32) return 'OK';
+      return '';
+    }
+    addEventListener('keydown', e => {
+      const key = keyOf(e); if (!key) return;
+      const cur = document.activeElement, btnList = [playBtn, againBtn];
+      const bi = btnList.indexOf(cur), si = slots.indexOf(cur);
+      // 按钮区:左右切换,确认触发,上回到选中的卡
+      if (bi >= 0) {
+        e.preventDefault();
+        if (key === 'OK') cur.click();
+        else if (key === 'L') btnList[Math.max(0, bi - 1)].focus();
+        else if (key === 'R') btnList[Math.min(btnList.length - 1, bi + 1)].focus();
+        else if (key === 'U' && picked) picked.focus();
+        return;
+      }
+      // 卡牌区
+      if (si >= 0) {
+        e.preventDefault();
+        if (locked) {
+          // 已翻牌:按下回到按钮区
+          if (key === 'D' && btns.classList.contains('show')) playBtn.focus();
+          return;
+        }
+        let n = si;
+        if (key === 'OK') { pick(si); return; }
+        if (key === 'R') n = si % COLS < COLS - 1 ? si + 1 : si;
+        else if (key === 'L') n = si % COLS > 0 ? si - 1 : si;
+        else if (key === 'D') n = si + COLS < slots.length ? si + COLS : si;
+        else if (key === 'U') n = si - COLS >= 0 ? si - COLS : si;
+        slots[n].focus();
+        return;
+      }
+      // 焦点丢失时,任意方向键/确认键都把焦点找回来
+      e.preventDefault();
+      if (btns.classList.contains('show')) playBtn.focus();
+      else if (slots[0]) slots[0].focus();
+    });
+
+    addEventListener('resize', fit);
+    fit(); deal();
+  </script>
+</body>
+
+</html>

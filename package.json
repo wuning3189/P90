@@ -1,0 +1,12 @@
+{
+  "name": "p90-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "本地 H5 工具集：文档导出、时间码与 P90 计算、二维码、编解码、JSON、时间戳等",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}

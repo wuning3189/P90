@@ -119,6 +119,7 @@
   </div>
   <footer class="app-footer">内容仅在当前浏览器中处理</footer>
 
+  <script src="../../assets/js/ui.js"></script>
   <script>
     (function () {
       var $ = function (id) { return document.getElementById(id); };
@@ -130,17 +131,7 @@
       function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
       function copyText(text, onDone) {
-        function fallback() {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); onDone(); } catch (e) { }
-          document.body.removeChild(ta);
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(onDone).catch(fallback);
-        } else { fallback(); }
+        copyTextQuiet(text).then(function (ok) { if (ok) onDone(); });
       }
 
       function showError(text) {

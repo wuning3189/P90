@@ -1,8 +1,38 @@
 (function(){
 "use strict";
 const sampleMarkdown = "# Markdown 导出格式示例\r\n\r\n这是一份用于检查 **Word 与 PDF 导出效果** 的示例文档。正文支持 *斜体*、~~删除线~~、`行内代码` 与 [可点击链接](https://example.com)。\r\n\r\n> 引用内容会使用独立的缩进、底色和边框样式。\r\n>\r\n> 引用内也可以包含多段文字。\r\n\r\n## 标题与列表\r\n\r\n### 无序列表\r\n\r\n- 一级项目\r\n  - 二级项目\r\n    - 三级项目\r\n- 支持较长的列表内容，导出后仍会保持清晰的缩进关系。\r\n\r\n### 有序列表与任务\r\n\r\n1. 导入 Markdown 文档\r\n2. 检查右侧 A4 预览\r\n3. 导出 Word 或 PDF\r\n\r\n- [x] 标题、段落与行内格式\r\n- [x] 表格、引用与代码块\r\n- [ ] 添加自己的图片资源\r\n\r\n## 表格\r\n\r\n| 功能     | Word  |  PDF  |                 说明 |\r\n| :------- | :---: | :---: | -------------------: |\r\n| 标题层级 |   ✓   |   ✓   |               1—6 级 |\r\n| 表格     |   ✓   |   ✓   |         GFM 管道表格 |\r\n| 代码块   |   ✓   |   ✓   |       保留空格与换行 |\r\n| 图片     |   ✓   |   ✓   | 支持本地资源及网络图 |\r\n\r\n## 代码块\r\n\r\n```javascript\r\nfunction markdownToDocument(source) {\r\n  const document = parse(source);\r\n  return exportWithStyles(document);\r\n}\r\n\r\nconsole.log(markdownToDocument(\"# 你好，Markdown\"));\r\n```\r\n## 图片\r\n\r\n使用工具栏中的“添加图片”选择 Markdown 引用的本地图片。建议把 Markdown 与图片放在同一目录，并使用相对路径：\r\n\r\n```markdown\r\n![图片说明](example.png)\r\n```\r\n\r\n网络图片需要图片服务器允许跨域访问，才能写入 Word 或 PDF。\r\n\r\n<!-- pagebreak -->\r\n\r\n## 新的一页\r\n\r\n在 Markdown 中写入以下注释，可以让 Word 与 PDF 都从新的一页开始：\r\n\r\n```markdown\r\n<!-- pagebreak -->\r\n```\r\n\r\n### 支持范围\r\n\r\n- CommonMark 基础语法\r\n- GFM 表格、删除线和任务列表\r\n- 六级标题、引用、分隔线及围栏代码块\r\n- PNG、JPEG、GIF、WebP、SVG 图片会统一转换成 Word 兼容的 PNG\r\n- 原始 HTML 仅提取安全文本，不保证复杂 HTML 布局的导出效果\r\n\r\n---\r\n\r\n文档结束。";
-const { AlignmentType, BorderStyle, Document, ExternalHyperlink, Footer, HeadingLevel, ImageRun, LevelFormat, Packer, PageBreak, PageNumber, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, UnderlineType, VerticalAlign, WidthType } = window.docx;
-const html2pdf = window.html2pdf;
+// docx（约 1 MB）和 html2pdf（约 0.9 MB）只在点击导出时才加载，加快首次打开速度。
+let { AlignmentType, BorderStyle, Document, ExternalHyperlink, Footer, HeadingLevel, ImageRun, LevelFormat, Packer, PageBreak, PageNumber, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, UnderlineType, VerticalAlign, WidthType } = {};
+let html2pdf;
+const scriptLoads = new Map();
+function loadScript(src) {
+  if (!scriptLoads.has(src)) {
+    scriptLoads.set(src, new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = src;
+      el.onload = resolve;
+      el.onerror = () => { scriptLoads.delete(src); reject(new Error("脚本加载失败：" + src)); };
+      document.head.append(el);
+    }));
+  }
+  return scriptLoads.get(src);
+}
+async function ensureDocx() {
+  if (Packer) return;
+  if (!window.docx) await loadScript("../../assets/libs/docx.iife.js");
+  ({ AlignmentType, BorderStyle, Document, ExternalHyperlink, Footer, HeadingLevel, ImageRun, LevelFormat, Packer, PageBreak, PageNumber, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, UnderlineType, VerticalAlign, WidthType } = window.docx);
+}
+async function ensureHtml2pdf() {
+  if (html2pdf) return;
+  if (!window.html2pdf) await loadScript("../../assets/libs/html2pdf.bundle.min.js");
+  html2pdf = window.html2pdf;
+}
+// 原始 HTML 先经 DOMPurify 净化再取文本，避免解析时触发 <img onerror> 等请求。
+function htmlToText(raw) {
+  const container = document.createElement("div");
+  container.innerHTML = DOMPurify.sanitize(raw || "");
+  return container.textContent;
+}
 const marked = window.marked;
 const DOMPurify = window.DOMPurify;
 const M = (function(){
@@ -184,9 +214,8 @@ async function inlineRuns(tokens = [], assets, state = {}) {
     } else if (token.tokens) {
       children.push(...await inlineRuns(token.tokens, assets, state));
     } else if (token.type === "html") {
-      const container = document.createElement("span");
-      container.innerHTML = token.text || token.raw || "";
-      if (container.textContent) children.push(new TextRun(textOptions(state, container.textContent)));
+      const text = htmlToText(token.text || token.raw);
+      if (text) children.push(new TextRun(textOptions(state, text)));
     } else {
       const text = token.text ?? token.raw ?? "";
       if (text) children.push(new TextRun(textOptions(state, text)));
@@ -339,9 +368,7 @@ async function convertBlocks(tokens, context) {
     } else if (token.type === "html" && /class=["']page-break/i.test(token.raw || token.text)) {
       output.push(new Paragraph({ children: [new PageBreak()] }));
     } else if (token.type === "html") {
-      const container = document.createElement("div");
-      container.innerHTML = token.text || token.raw || "";
-      const text = container.textContent.trim();
+      const text = htmlToText(token.text || token.raw).trim();
       if (text) output.push(new Paragraph({ children: [new TextRun(text)] }));
     }
   }
@@ -466,6 +493,7 @@ async function createWordDocument(markdown, options = {}) {
 }
 
 async function exportWord(markdown, options = {}) {
+  await ensureDocx();
   const result = await createWordDocument(markdown, options);
   downloadBlob(await Packer.toBlob(result.document), `${result.title}.docx`);
 }
@@ -488,6 +516,7 @@ async function waitForImages(root) {
 }
 
 async function exportPdf(preview, fileName) {
+  await ensureHtml2pdf();
   const host = document.createElement("div");
   host.className = "pdf-export-host";
   const content = preview.cloneNode(true);

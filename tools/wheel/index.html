@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>影视扭蛋机 - 工具集</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07040f;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      color: #fff
+    }
+
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1220px;
+      height: 2160px;
+      transform-origin: 50% 50%;
+      background: radial-gradient(ellipse at 50% 20%, #3a2380 0, #1a0f3d 45%, transparent 75%), radial-gradient(ellipse at 50% 100%, #2a1660 0, transparent 60%), #07040f
+    }
+
+    .header {
+      position: absolute;
+      top: 130px;
+      left: 0;
+      right: 0;
+      text-align: center
+    }
+
+    .header h1 {
+      font-size: 96px;
+      letter-spacing: 12px;
+      color: #f3eaff;
+      text-shadow: 0 0 30px #9b6bff, 0 0 60px #7b4dff
+    }
+
+    .header p {
+      font-size: 38px;
+      color: #b9b2ff;
+      letter-spacing: 6px;
+      margin-top: 24px
+    }
+
+    .machine {
+      position: absolute;
+      left: 15px;
+      top: 420px;
+      width: 1190px;
+      height: 1540px;
+      will-change: transform
+    }
+
+    .frame {
+      position: absolute;
+      inset: 0 0 230px 0;
+      border-radius: 80px 80px 40px 40px;
+      background: linear-gradient(145deg, #0f1030, #05050f);
+      border: 10px solid #8d86ff;
+      box-shadow: 0 0 60px #7b4dff88, inset 0 0 60px #4b3bd0
+    }
+
+    .title {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      margin-left: -320px;
+      width: 640px;
+      text-align: center;
+      font-size: 84px;
+      letter-spacing: 10px;
+      color: #e6f1ff;
+      text-shadow: 0 0 20px #4ea8ff, 0 0 40px #2c6cff;
+      background: #0a0b25;
+      border: 4px solid #b9a8ff;
+      clip-path: polygon(0 0, 100% 0, 95% 100%, 5% 100%);
+      z-index: 6;
+      padding: 6px 0
+    }
+
+    .window {
+      position: absolute;
+      left: 50px;
+      right: 50px;
+      top: 150px;
+      bottom: 70px;
+      border-radius: 40px;
+      border: 5px solid #a99bff;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 100%, #5a2fc0, transparent 60%), linear-gradient(180deg, #17154a, #0b0a26 55%, #1b1060)
+    }
+
+    .window::before {
+      content: "";
+      position: absolute;
+      left: 25%;
+      right: 25%;
+      top: 8%;
+      height: 26px;
+      background: #2c3cff;
+      filter: blur(10px);
+      z-index: 2
+    }
+
+    .window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: linear-gradient(115deg, transparent 12%, rgba(255, 255, 255, .10) 14%, rgba(255, 255, 255, .10) 18%, transparent 20%),
+        linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, .06) 27%, rgba(255, 255, 255, .06) 29%, transparent 30%)
+    }
+
+    canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%
+    }
+
+    .base {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 250px;
+      background: linear-gradient(#10102a, #05050f);
+      border-radius: 30px 30px 70px 70px;
+      border: 4px solid #2d2a66;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 70px
+    }
+
+    .hole {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: #000;
+      border: 5px solid #7b4dff
+    }
+
+    .knob {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: 9px solid #2c5cff;
+      cursor: pointer;
+      outline: 0;
+      background: radial-gradient(circle at 35% 30%, #7fb0ff, #2c5cff 55%, #1a2f9a);
+      transition: transform 1.2s cubic-bezier(.3, .1, .3, 1), filter .2s
+    }
+
+    .knob::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 14%;
+      width: 26px;
+      height: 72%;
+      margin-left: -13px;
+      border-radius: 13px;
+      background: #0c1a5a
+    }
+
+    .knob:hover {
+      filter: brightness(1.2)
+    }
+
+    .knob:focus {
+      box-shadow: 0 0 0 8px #fff, 0 0 50px 12px #6fe6ff;
+      filter: brightness(1.2)
+    }
+
+    .coin {
+      position: relative;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: #2c5cff
+    }
+
+    .coin::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 18%;
+      width: 14px;
+      height: 64%;
+      margin-left: -7px;
+      background: #000;
+      border-radius: 7px
+    }
+
+    .hint {
+      position: absolute;
+      top: 2020px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 42px;
+      color: #b9b2ff;
+      letter-spacing: 6px
+    }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4
+    }
+
+    .flash.go {
+      animation: fl .6s ease-out
+    }
+
+    @keyframes fl {
+      from {
+        opacity: .9
+      }
+
+      to {
+        opacity: 0
+      }
+    }
+
+    .machine.shake {
+      animation: sh .18s infinite
+    }
+
+    @keyframes sh {
+      0% {
+        transform: translate(0, 0) rotate(0)
+      }
+
+      25% {
+        transform: translate(2px, -2px) rotate(.12deg)
+      }
+
+      50% {
+        transform: translate(-2px, 2px) rotate(-.12deg)
+      }
+
+      75% {
+        transform: translate(2px, 2px) rotate(.1deg)
+      }
+
+      100% {
+        transform: translate(0, 0) rotate(0)
+      }
+    }
+
+    .result {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+      opacity: 0;
+      transform: scale(.6);
+      pointer-events: none;
+      transition: opacity .5s, transform .5s cubic-bezier(.2, 1.4, .4, 1)
+    }
+
+    .result.show {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto
+    }
+
+    .backdrop {
+      position: absolute;
+      inset: 0
+    }
+
+    .backdrop::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #000a
+    }
+
+    .card {
+      position: relative;
+      width: 960px;
+      padding: 48px 48px 44px;
+      border-radius: 28px;
+      color: #3b2f1c;
+      background: repeating-linear-gradient(0deg, #00000008 0 2px, transparent 2px 6px), linear-gradient(160deg, #fbf5e4, #efe3c6);
+      box-shadow: 0 30px 80px #000c, 0 0 0 6px #d9c79d, 0 0 0 10px #00000055
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border: 3px dashed #b79f68;
+      border-radius: 20px;
+      pointer-events: none
+    }
+
+    .ribbon {
+      position: absolute;
+      top: -14px;
+      right: 70px;
+      width: 96px;
+      height: 200px;
+      padding: 0 0 32px;
+      line-height: 1;
+      text-indent: 8px;
+      white-space: nowrap;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(#f0525a, #c9303a);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+      writing-mode: vertical-rl;
+      letter-spacing: 8px;
+      font-size: 30px;
+      font-weight: bold;
+      color: #fff
+    }
+
+    .top {
+      display: flex;
+      gap: 44px
+    }
+
+    .cover {
+      position: relative;
+      flex: none;
+      width: 320px;
+      height: 460px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 6px solid #fff;
+      box-shadow: 0 10px 30px #0006;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .cover::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 60%;
+      height: 40%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .35), transparent)
+    }
+
+    .cover .big {
+      font-size: 190px
+    }
+
+    .cover .name {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 30px 10px 12px;
+      text-align: center;
+      font-size: 34px;
+      color: #fff;
+      background: linear-gradient(transparent, #000a)
+    }
+
+    .meta {
+      flex: 1;
+      min-width: 0;
+      padding-top: 44px
+    }
+
+    .meta h2,
+    .meta .sub {
+      padding-right: 130px
+    }
+
+    .meta h2 {
+      font-size: 60px;
+      line-height: 1.15
+    }
+
+    .meta .sub {
+      font-size: 30px;
+      color: #8a7549;
+      margin-top: 14px
+    }
+
+    .rate {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px
+    }
+
+    .stars {
+      font-size: 40px;
+      color: #ffac2d
+    }
+
+    .rate b {
+      font-size: 54px;
+      color: #e07a00
+    }
+
+    .row {
+      font-size: 30px;
+      margin-top: 16px;
+      line-height: 1.4
+    }
+
+    .row label {
+      color: #9b8658;
+      margin-right: 12px
+    }
+
+    .chips span {
+      display: inline-block;
+      font-size: 28px;
+      padding: 2px 20px;
+      margin: 0 8px 6px 0;
+      border-radius: 30px;
+      background: #f3d99a;
+      color: #7a5a1a
+    }
+
+    .desc {
+      margin: 34px 0;
+      padding-top: 26px;
+      border-top: 3px dotted #c2ad7a;
+      font-size: 32px;
+      line-height: 1.6;
+      color: #4d3f26
+    }
+
+    .btns {
+      display: flex;
+      justify-content: center;
+      gap: 50px
+    }
+
+    .btns button {
+      font-family: inherit;
+      font-size: 42px;
+      color: #fff;
+      padding: 24px 60px;
+      border: 3px solid transparent;
+      border-radius: 60px;
+      cursor: pointer;
+      outline: 0;
+      background: linear-gradient(90deg, #7b4dff, #d34dff);
+      transition: transform .15s, box-shadow .15s
+    }
+
+    .btns button.ghost {
+      color: #6b5527;
+      background: #00000010;
+      border: 3px solid #c2ad7a
+    }
+
+    .btns button:focus {
+      transform: scale(1.08);
+      border-color: #fff;
+      box-shadow: 0 0 0 4px #fff, 0 0 40px 10px #ff4fd0
+    }
+  </style>
+</head>
+
+<body>
+  <a href="../../index.html" style="position:fixed;top:10px;left:12px;z-index:50;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:13px/1.2 system-ui,sans-serif;text-decoration:none">← 首页</a>
+  <div class="stage" id="stage">
+    <div class="header">
+      <h1>影视扭蛋机</h1>
+      <p>转动旋钮 · 抽取今日好片</p>
+    </div>
+    <div class="machine" id="machine">
+      <div class="frame">
+        <div class="title">MOVIES</div>
+        <div class="window" id="win">
+          <canvas id="cv"></canvas>
+          <div class="flash" id="flash"></div>
+          <div class="result" id="result">
+            <div class="backdrop" id="backdrop"></div>
+            <div class="card">
+              <div class="ribbon">今日推荐</div>
+              <div class="top">
+                <div class="cover" id="poster">
+                  <div class="big" id="emoji"></div>
+                  <div class="name" id="pName"></div>
+                </div>
+                <div class="meta">
+                  <h2 id="rTitle"></h2>
+                  <div class="sub" id="rSub"></div>
+                  <div class="rate"><span class="stars" id="rStars"></span><b id="rScore"></b></div>
+                  <div class="row"><label>类型</label><span class="chips" id="rGenre"></span></div>
+                  <div class="row"><label>导演</label><span id="rDirector"></span></div>
+                  <div class="row"><label>主演</label><span id="rCast"></span></div>
+                </div>
+              </div>
+              <p class="desc" id="rDesc"></p>
+              <div class="btns"><button id="play">▶ 立即观看</button><button class="ghost" id="again">再抽一次</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="base">
+        <div class="hole"></div>
+        <div class="knob" id="knob" tabindex="0" role="button"></div>
+        <div class="coin"></div>
+      </div>
+    </div>
+    <div class="hint" id="hint">点击旋钮开始扭蛋</div>
+  </div>
+  <script>
+    // 接口数据(示例,请替换为真实接口数据;变量名为小写 L)
+    const MOVIESlIST = [{ "id": "872307", "name": "欢迎来龙餐馆", "subTitle": "沈腾蒋奇明以烟火对抗战火", "pic": "https://m.cp12.wasu.tv/052700006B068AE91425BD1320581CF8", "uri": "yunostv_yingshi://yingshi_detail/?id=872307&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "93", "category": "电影", "showType": "剧情;战争", "area": "中国", "year": "2026", "labelType": 5, "labelName": "SVIP", "mediaAssetsSource": null }, { "id": "988963", "name": "八仙！", "subTitle": "神仙天团集合“瞒天过海”", "pic": "https://m.cp12.wasu.tv/052700006AEAFEAAC7AFFF1457B36F38", "uri": "yunostv_yingshi://yingshi_detail/?id=988963&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "90", "category": "电影", "showType": "动画;喜剧;奇幻;冒险", "area": "中国", "year": "2026", "labelType": 5, "labelName": "SVIP", "mediaAssetsSource": null }, { "id": "987350", "name": "蜘蛛侠：崭新之日", "subTitle": "蜘蛛侠孤身开启破茧之路", "pic": "https://m.cp12.wasu.tv/052700006AF5793AC7AFFF1369949232", "uri": "yunostv_yingshi://yingshi_detail/?id=987350&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "91", "category": "电影", "showType": "科幻;动作;冒险", "area": "美国;英国;德国;加拿大", "year": "2026", "labelType": 5, "labelName": "付费", "mediaAssetsSource": null }, { "id": "972357", "name": "四渡", "subTitle": "红军四渡赤水绝地反击", "pic": "https://m.cp12.wasu.tv/052700006B002131C54DDA14705C277D", "uri": "yunostv_yingshi://yingshi_detail/?id=972357&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "92", "category": "电影", "showType": "历史;战争;剧情", "area": "中国", "year": "2026", "labelType": 5, "labelName": "SVIP", "mediaAssetsSource": null }, { "id": "969409", "name": "什么意思夫妇", "subTitle": "离婚冷静期遇上灵魂互换", "pic": "https://m.cp12.wasu.tv/052700006AB3A6F4140C6E14FB5EF6AB", "uri": "yunostv_yingshi://yingshi_detail/?id=969409&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "", "category": "电影", "showType": "喜剧;家庭", "area": "中国", "year": "2026", "labelType": 2, "labelName": "预告", "mediaAssetsSource": null }, { "id": "960482", "name": "穿普拉达的女王2", "subTitle": "经典时尚职场史诗回归", "pic": "https://m.cp12.wasu.tv/052700006AFACBBD1FD841132B336A90", "uri": "yunostv_yingshi://yingshi_detail/?id=960482&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "80", "category": "电影", "showType": "剧情;喜剧", "area": "美国", "year": "2026", "labelType": 5, "labelName": "付费", "mediaAssetsSource": null }, { "id": "872609", "name": "侦战", "subTitle": "双密室奇案探员极限破局", "pic": "https://m.cp12.wasu.tv/052700006B10D082140C6E146A4F8103", "uri": "yunostv_yingshi://yingshi_detail/?id=872609&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "", "category": "电影", "showType": "犯罪;悬疑;动作;剧情", "area": "中国;中国香港", "year": "2026", "labelType": 2, "labelName": "预告", "mediaAssetsSource": null }, { "id": "1208912", "name": "疍家风云", "subTitle": "岭南沙田疍民水上抗敌", "pic": "https://m.cp12.wasu.tv/052700006B054926140C6E13FB203862", "uri": "yunostv_yingshi://yingshi_detail/?id=1208912&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "60", "category": "电影", "showType": "动画;冒险;历史", "area": "中国", "year": "2026", "labelType": 2, "labelName": "首播", "mediaAssetsSource": null }, { "id": "1197605", "name": "狼蛇行动", "subTitle": "顶级特工生死入局正邪相搏", "pic": "https://m.cp12.wasu.tv/052700006AF6BBB1C54DDA14700CF81B", "uri": "yunostv_yingshi://yingshi_detail/?id=1197605&showType=1&from=aitvspeech&sourceFrom=9&from_self=com.yunos.tv.universalsearch&mediaSource=9&isfull=true&from_out=aitvspeech&isfull=true", "tips": "", "score": "64", "category": "电影", "showType": "动作;犯罪;剧情", "area": "中国", "year": "2026", "labelType": 5, "labelName": "SVIP", "mediaAssetsSource": null }]
+
+    const POSTER_COLORS = [['#ff7a9c', '#6a2bd9'], ['#38b6ff', '#1a2f9a'], ['#ffb347', '#c2410c'], ['#5ee6a8', '#0f6b5a'], ['#c084fc', '#4c1d95'], ['#fb7185', '#7f1d1d'], ['#facc15', '#92400e'], ['#67e8f9', '#1e3a8a']];
+    const GENRE_EMOJI = { '科幻': '🚀', '动画': '🎞️', '喜剧': '😄', '战争': '🎖️', '历史': '📜', '犯罪': '🕵️', '悬疑': '🔍', '动作': '💥', '剧情': '🎬', '家庭': '🏠', '奇幻': '✨', '冒险': '🧭' };
+    const splitList = s => s ? String(s).replace(/\s+/g, '').split(/[;；,，、]/).filter(Boolean) : [];
+    let needRedraw = m => { };
+    // 放进 CSS url("...") 前转义:去掉控制字符,转义引号和反斜杠;只允许 https(s)、相对路径、data:image
+    const cssUrl = u => {
+      u = String(u).replace(/[\u0000-\u001f]/g, '');
+      if (!/^(https?:|\/|\.\/|\.\.\/|data:image\/)/i.test(u)) return '';
+      return u.replace(/["\\]/g, '\\$&');
+    };
+    const MOVIES = (typeof MOVIESlIST !== 'undefined' && Array.isArray(MOVIESlIST) ? MOVIESlIST : []).map((d, i) => {
+      const genres = splitList(d.showType);
+      const m = {
+        id: d.id, title: String(d.name || '').trim(), desc: d.subTitle || '', pic: d.pic, uri: d.uri, score: d.score ? parseFloat(d.score) / 10 : 0,
+        genres, area: splitList(d.area), year: d.year, category: d.category, label: d.labelName, actors: splitList(d.actors), directors: splitList(d.director),
+        colors: POSTER_COLORS[i % POSTER_COLORS.length], emoji: GENRE_EMOJI[genres[0]] || '🎬', img: null
+      };
+      if (d.pic) { const im = new Image(); im.onload = () => needRedraw(m); im.src = d.pic; m.img = im; }
+      return m;
+    });
+    const imgReady = m => !!(m.img && m.img.complete && m.img.naturalWidth);
+
+    const COLORS = [['#ff5cd6', '#f2f2ff'], ['#38b6ff', '#ff4fd0'], ['#b6d12a', '#2b7a3a'], ['#ff4fa8', '#f4d6ff'], ['#8a3cff', '#f0f0ff'], ['#2cc7c0', '#2c5aa0'], ['#ff8a3c', '#fff0d8']];
+    const DESIGN_W = 1220, DESIGN_H = 2160, BALL_COUNT = 12, TAU = Math.PI * 2;
+    const SHOW_BALL_POSTER = false; // 球上是否显示迷你海报(暂时关闭,改为 true 即可恢复)
+    const $ = id => document.getElementById(id);
+    const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d'), knob = $('knob'), machine = $('machine'), hint = $('hint'), result = $('result'),
+      playBtn = $('play'), againBtn = $('again'), flash = $('flash');
+    const HINT_DEFAULT = '点击旋钮开始扭蛋';
+
+    let W = 0, H = 0, R = 0, FLOOR = 0, K = 1, balls = [], mode = 'idle', shakeT = 0, picked = null, sleeping = true, dirty = true, calm = 0, busy = false, knobDeg = 0, lastIdx = -1, shown = null;
+    const rand = Math.random;
+
+    /* ---------- 适配 ---------- */
+    function fit() {
+      const s = Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
+      stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+      W = cv.clientWidth; H = cv.clientHeight;
+      K = Math.max(.5, Math.min(2, s * (window.devicePixelRatio || 1)));
+      cv.width = Math.round(W * K); cv.height = Math.round(H * K);
+      R = W * 0.105; FLOOR = H * 0.97;
+      lightCache = {}; glowCache = {}; posterCache = new Map(); dirty = true;
+    }
+
+    /* ---------- 缓存 ---------- */
+    let lightCache = {}, glowCache = {}, posterCache = new Map(), shadowCv = null;
+    function makeCanvas(w, h) {
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * K)); c.height = Math.max(1, Math.round((h || w) * K));
+      const g = c.getContext('2d'); g.scale(K, K); return c;
+    }
+    function paintLight(c, r) {
+      const g = c.getContext('2d'); g.translate(r * 1.3, r * 1.3);
+      g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip();
+      let gr = g.createRadialGradient(-.3 * r, -.35 * r, 0, 0, 0, r);
+      gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(.35, 'rgba(255,255,255,0)'); gr.addColorStop(.75, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,.65)');
+      g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      gr = g.createRadialGradient(.2 * r, 1.05 * r, 0, .2 * r, 1.05 * r, r * .9);
+      gr.addColorStop(0, 'rgba(190,140,255,.45)'); gr.addColorStop(1, 'rgba(190,140,255,0)');
+      g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      gr = g.createRadialGradient(0, 0, .82 * r, 0, 0, r);
+      gr.addColorStop(0, 'rgba(200,220,255,0)'); gr.addColorStop(1, 'rgba(200,220,255,.28)');
+      g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r);
+      g.restore();
+      g.save(); g.translate(-.38 * r, -.45 * r); g.rotate(-.7); g.scale(1, .55);
+      gr = g.createRadialGradient(0, 0, 0, 0, 0, .3 * r); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, .3 * r, 0, TAU); g.fill(); g.restore();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(.45 * r, .5 * r, .08 * r, .05 * r, .7, 0, TAU); g.fill();
+    }
+    /* 光晕样式:inner/outer 为渐变起止半径(倍数于球半径 r),stops 为 [位置0~1, 透明度十六进制]。
+       outer 不能超过 GLOW_PAD(精灵画布按 GLOW_PAD 留边),否则会被裁掉。 */
+    const GLOW_PAD = 1.3;
+    const GLOW_STYLES = {
+      classic: { inner: .85, outer: 1.3, stops: [[0, '88'], [1, '00']] },                              // 原样式:边缘较亮、衰减快
+      soft: { inner: .7, outer: 1.3, stops: [[0, '55'], [.35, '33'], [.7, '14'], [1, '00']] }          // 柔和:更淡、过渡更长
+    };
+    const GLOW_STYLE = 'soft'; // 在此切换:'classic' | 'soft'
+    function paintGlow(c, r, color) {
+      const st = GLOW_STYLES[GLOW_STYLE] || GLOW_STYLES.classic;
+      const g = c.getContext('2d'); g.translate(r * GLOW_PAD, r * GLOW_PAD);
+      const gr = g.createRadialGradient(0, 0, st.inner * r, 0, 0, st.outer * r);
+      st.stops.forEach(s => gr.addColorStop(s[0], color + s[1]));
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, st.outer * r, 0, TAU); g.fill();
+    }
+    function lightSprite(r) { const k = Math.round(r); if (!lightCache[k]) { const c = makeCanvas(k * 2.6); paintLight(c, k); lightCache[k] = c; } return lightCache[k]; }
+    function glowSprite(r, color) { const k = Math.round(r) + color; if (!glowCache[k]) { const c = makeCanvas(Math.round(r) * GLOW_PAD * 2); paintGlow(c, Math.round(r), color); glowCache[k] = c; } return glowCache[k]; }
+    function posterSprite(m) {
+      let c = posterCache.get(m); if (c) return c;
+      const w = 240, h = 176; c = makeCanvas(w, h); const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, m.colors[0]); gr.addColorStop(1, m.colors[1]);
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      if (imgReady(m)) {
+        const iw = m.img.naturalWidth, ih = m.img.naturalHeight, sh = Math.min(ih, iw * h / w), sy = Math.max(0, (ih - sh) * .3);
+        g.drawImage(m.img, 0, sy, iw, sh, 0, 0, w, h);
+      } else {
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, h - 34, w, 34);
+        g.font = '80px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(m.emoji, w / 2, h / 2 - 14);
+      }
+      posterCache.set(m, c); return c;
+    }
+    function shadowSprite() {
+      if (shadowCv) return shadowCv;
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return shadowCv = c;
+    }
+    needRedraw = m => { posterCache.delete(m); dirty = true; };
+
+    /* ---------- 球 ---------- */
+    function randAxis() {
+      const z = (rand() * 2 - 1) * .8, t = rand() * TAU, s = Math.sqrt(1 - z * z);
+      return [Math.cos(t) * s, Math.sin(t) * s, z];
+    }
+    function setTarget(b) { b.tx = R + rand() * (W - 2 * R); b.ty = R + rand() * (FLOOR - 2 * R); b.tt = 20 + Math.floor(rand() * 50); }
+    function init() {
+      balls = [];
+      for (let i = 0; i < BALL_COUNT; i++) {
+        const a = randAxis();
+        const b = {
+          x: R + rand() * (W - 2 * R), y: H * .4 + rand() * H * .4, vx: 0, vy: 0, r: R, c1: COLORS[i % 7][0], c2: COLORS[i % 7][1], ax: a[0], ay: a[1], az: a[2], vr: 0,
+          pic: SHOW_BALL_POSTER && MOVIES.length > 0 && i % 3 === 0, movie: MOVIES.length ? MOVIES[i % MOVIES.length] : null, showMovie: null, tx: 0, ty: 0, tt: 0
+        };
+        setTarget(b); balls.push(b);
+      }
+      mode = 'idle'; picked = null;
+      for (let i = 0; i < 800; i++)step();
+      balls.forEach(b => { b.vx = b.vy = b.vr = 0; });
+      sleeping = true; dirty = true;
+    }
+    function roll(b, ry, rx, rz) {
+      let x = b.ax, y = b.ay, z = b.az, c, s, t;
+      c = Math.cos(ry); s = Math.sin(ry); t = x * c + z * s; z = -x * s + z * c; x = t;
+      c = Math.cos(rx); s = Math.sin(rx); t = y * c - z * s; z = y * s + z * c; y = t;
+      c = Math.cos(rz); s = Math.sin(rz); t = x * c - y * s; y = x * s + y * c; x = t;
+      const l = Math.hypot(x, y, z) || 1; b.ax = x / l; b.ay = y / l; b.az = z / l;
+    }
+    function step() {
+      const g = .5, sub = 2, sc = W / 600; let maxMove = 0;
+      for (let s = 0; s < sub; s++) {
+        for (const b of balls) {
+          if (b === picked) continue;
+          if (mode === 'shake') {
+            b.vy += g * .12 * sc;
+            const dx = b.tx - b.x, dy = b.ty - b.y;
+            b.vx += .0025 * dx; b.vy += .0025 * dy;
+            b.vx += (rand() - .5) * 1.2 * sc; b.vy += (rand() - .5) * 1.2 * sc;
+            const sp = Math.hypot(b.vx, b.vy), mx = 9 * sc; if (sp > mx) { b.vx *= mx / sp; b.vy *= mx / sp; }
+            b.vr += (rand() - .5) * .04;
+            if (--b.tt <= 0 || Math.hypot(dx, dy) < R * .5) setTarget(b);
+          } else {
+            b.vy += g * .5 * sc; b.vx *= .9; b.vr *= .8;
+            if (Math.abs(b.vr) < .005) b.vr = 0;
+            if (Math.abs(b.vx) < .05) b.vx = 0;
+          }
+          const ox = b.x, oy = b.y;
+          b.x += b.vx * .5; b.y += b.vy * .5;
+          if (mode === 'shake') roll(b, b.vx * .5 / b.r, -b.vy * .5 / b.r, b.vr);
+          b.vr *= .98; b.vx *= .995; b.vy *= .995;
+          if (b.y > FLOOR - b.r) { b.y = FLOOR - b.r; b.vy *= -.35; b.vx *= .9; }
+          if (b.y < b.r) { b.y = b.r; b.vy *= -.5; }
+          if (b.x < b.r) { b.x = b.r; b.vx *= -.5; }
+          if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -.5; }
+          const mv = Math.abs(b.x - ox) + Math.abs(b.y - oy); if (mv > maxMove) maxMove = mv;
+        }
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i]; if (a === picked) continue;
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j]; if (b === picked) continue;
+            const rr = a.r + b.r, dx = b.x - a.x, dy = b.y - a.y;
+            if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+            const d = Math.hypot(dx, dy); if (d >= rr || d === 0) continue;
+            const nx = dx / d, ny = dy / d, ov = (rr - d) / 2;
+            a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+            const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (rv < 0) { const imp = -rv * .7; a.vx -= nx * imp; a.vy -= ny * imp; b.vx += nx * imp; b.vy += ny * imp; a.vr -= ny * .02; b.vr += ny * .02; }
+          }
+        }
+      }
+      return maxMove;
+    }
+
+    /* ---------- 绘制 ---------- */
+    function drawShadow(b) {
+      const h = FLOOR - (b.y + b.r), k = Math.max(0, 1 - h / (H * .5)); if (k <= 0) return;
+      const w = 2.2 * b.r, hh = .22 * w;
+      ctx.globalAlpha = .55 * k; ctx.drawImage(shadowSprite(), b.x - w / 2, FLOOR - hh / 2, w, hh); ctx.globalAlpha = 1;
+    }
+    // 抽中球半径连续变化:光影/发光只按最终半径生成一份精灵,再缩放绘制
+    function spriteRadius(b) { return b === picked ? Math.round(Math.min(W, H) * .35) : Math.round(b.r); }
+    // 上半壳可见区路径(直接构造在 ctx 上,避免每帧 new Path2D)
+    function hemiPath(r, rx, az) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
+      if (az >= 0) ctx.ellipse(0, 0, rx, r, 0, Math.PI / 2, Math.PI * 1.5, false);
+      else ctx.ellipse(0, 0, rx, r, 0, Math.PI / 2, -Math.PI / 2, true);
+      ctx.closePath();
+    }
+    function drawBall(b) {
+      const r = b.r, m = b.showMovie || b.movie, sr = spriteRadius(b), s = r * 2.6, gs = r * GLOW_PAD * 2;
+      ctx.drawImage(glowSprite(sr, b.c1), b.x - gs / 2, b.y - gs / 2, gs, gs);
+      ctx.save(); ctx.translate(b.x, b.y);
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip();
+      ctx.rotate(Math.atan2(b.ay, b.ax));
+      ctx.fillStyle = b.c2; ctx.fillRect(-r, -r, 2 * r, 2 * r);
+      const rx = Math.max(r * Math.abs(b.az), .5);
+      hemiPath(r, rx, b.az);
+      if (b.pic && m) {
+        ctx.save(); ctx.clip(); ctx.fillStyle = '#1a1030'; ctx.fillRect(-r, -r, 2 * r, 2 * r);
+        const pw = .95 * r, ph = .7 * r; ctx.drawImage(posterSprite(m), .02 * r, -ph / 2, pw, ph);
+        ctx.globalAlpha = .38; ctx.fillStyle = b.c1; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.globalAlpha = 1; ctx.restore();
+      } else { ctx.fillStyle = b.c1; ctx.fill(); }
+      // 接缝(前半圈椭圆弧)
+      ctx.beginPath();
+      if (b.az >= 0) ctx.ellipse(0, 0, rx, r, 0, -Math.PI / 2, Math.PI / 2, false);
+      else ctx.ellipse(0, 0, rx, r, 0, Math.PI / 2, Math.PI * 1.5, false);
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = .06 * r; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = .02 * r; ctx.stroke();
+      ctx.restore();
+      // 光影层
+      ctx.drawImage(lightSprite(sr), b.x - s / 2, b.y - s / 2, s, s);
+    }
+    const order = []; // 复用的绘制顺序数组
+    const byY = (a, b) => a.y - b.y;
+    function render() {
+      ctx.setTransform(K, 0, 0, K, 0, 0); ctx.clearRect(0, 0, W, H);
+      order.length = 0;
+      for (let i = 0; i < balls.length; i++) if (balls[i] !== picked) order.push(balls[i]);
+      for (let i = 0; i < order.length; i++) drawShadow(order[i]);
+      order.sort(byY);
+      for (let i = 0; i < order.length; i++) drawBall(order[i]);
+      if (picked) drawBall(picked);
+    }
+
+    /* ---------- 主循环 ---------- */
+    const DT = 1000 / 60; let acc = 0, lastT = 0;
+    function loop(now) {
+      const dt = lastT ? now - lastT : DT; lastT = now; acc += Math.min(dt, 100);
+      if (mode === 'shake' && now > shakeT) finishShake();
+      const active = mode === 'shake' || !!picked;
+      if (active || !sleeping) {
+        let moved = 0;
+        while (acc >= DT) { acc -= DT; moved = Math.max(moved, step()); }
+        if (active) { calm = 0; sleeping = false; }
+        else { if (moved < .05) { if (++calm > 40) sleeping = true; } else calm = 0; }
+        render();
+      } else { acc = 0; if (dirty) render(); }
+      dirty = false;
+      requestAnimationFrame(loop);
+    }
+
+    /* ---------- 抽奖流程 ---------- */
+    function start() {
+      if (busy) return;
+      if (!MOVIES.length) { hint.textContent = '暂无影片数据'; return; }
+      busy = true;
+      hideResult(); hint.textContent = '扭蛋中……';
+      knobDeg += 720; knob.style.transform = 'rotate(' + knobDeg + 'deg)';
+      machine.classList.add('shake');
+      const sc = W / 600;
+      balls.forEach(b => { setTarget(b); const a = rand() * TAU, v = (3 + rand() * 5) * sc; b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; });
+      mode = 'shake'; shakeT = performance.now() + 2200; sleeping = false;
+    }
+    function finishShake() {
+      mode = 'idle'; machine.classList.remove('shake');
+      let i; do { i = Math.floor(rand() * MOVIES.length); } while (MOVIES.length > 1 && i === lastIdx); lastIdx = i;
+      const b = balls[Math.floor(rand() * balls.length)]; picked = b;
+      const sx = b.x, sy = b.y, sr = b.r, sp = b.pic, sa = [b.ax, b.ay, b.az];
+      b.pic = SHOW_BALL_POSTER; b.showMovie = MOVIES[i]; b.vx = b.vy = b.vr = 0;
+      const tr = Math.min(W, H) * .35, ta = [.55, -.15, .82], t0 = performance.now(), D = 800;
+      (function anim(now) {
+        let t = Math.min(1, (now - t0) / D); const e = 1 - Math.pow(1 - t, 3);
+        b.x = sx + (W / 2 - sx) * e; b.y = sy + (H / 2 - sy) * e; b.r = sr + (tr - sr) * e;
+        let x = sa[0] + (ta[0] - sa[0]) * e, y = sa[1] + (ta[1] - sa[1]) * e, z = sa[2] + (ta[2] - sa[2]) * e; const l = Math.hypot(x, y, z) || 1;
+        b.ax = x / l; b.ay = y / l; b.az = z / l;
+        if (t < 1) { requestAnimationFrame(anim); return; }
+        flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+        showResult(MOVIES[i]);
+        setTimeout(() => {
+          b.r = sr; b.pic = sp; b.showMovie = null; b.x = R + rand() * (W - 2 * R); b.y = b.r; b.vx = b.vy = 0;
+          picked = null; sleeping = false;
+        }, 300);
+      })(t0);
+    }
+    function setRow(id, arr) {
+      const el = $(id); el.textContent = arr.join(' / '); el.parentNode.style.display = arr.length ? '' : 'none';
+    }
+    function showResult(m) {
+      shown = m;
+      const grad = 'radial-gradient(circle at 50% 30%,' + m.colors[0] + ',' + m.colors[1] + ' 75%)';
+      $('backdrop').style.background = grad;
+      $('poster').style.background = (m.pic ? 'url("' + cssUrl(m.pic) + '") center/cover no-repeat,' : '') + grad;
+      const ok = imgReady(m);
+      $('emoji').style.display = ok ? 'none' : ''; $('pName').style.display = ok ? 'none' : '';
+      $('emoji').textContent = m.emoji; $('pName').textContent = m.title;
+      $('rTitle').textContent = m.title;
+      $('rSub').textContent = [m.year, m.area.join(' / '), m.category, m.label].filter(Boolean).join(' · ');
+      const st = m.score ? Math.round(m.score / 2) : 0;
+      $('rStars').textContent = m.score ? '★'.repeat(st) + '☆'.repeat(5 - st) : '';
+      $('rScore').textContent = m.score ? m.score.toFixed(1) : '暂无评分';
+      $('rGenre').innerHTML = m.genres.map(g => '<span>' + g.replace(/[<>&]/g, '') + '</span>').join('');
+      setRow('rDirector', m.directors); setRow('rCast', m.actors);
+      $('rDesc').textContent = m.desc;
+      result.classList.add('show');
+      hint.textContent = '恭喜抽中:《' + m.title + '》';
+      playBtn.focus(); busy = false;
+    }
+    function hideResult() { result.classList.remove('show'); playBtn.blur(); againBtn.blur(); }
+
+    /* ---------- 事件 ---------- */
+    const KEYS = { ok: [13, 23, 66, 160, 32], left: [37, 21], right: [39, 22], up: [38, 19], down: [40, 20], back: [4, 8, 27, 461, 10009] };
+    const KEYNAMES = { Enter: 'ok', Select: 'ok', ' ': 'ok', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Escape: 'back', GoBack: 'back', Backspace: 'back' };
+    function keyOf(e) {
+      for (const k in KEYS) if (KEYS[k].indexOf(e.keyCode) >= 0) return k;
+      return KEYNAMES[e.key] || null;
+    }
+    const focusKnob = () => knob.focus({ preventScroll: true });
+    const resultShown = () => result.classList.contains('show');
+    knob.onclick = start;
+    againBtn.onclick = () => { hideResult(); setTimeout(start, 250); };
+    playBtn.onclick = () => { alert('这里接入播放：' + shown.title + '\n' + shown.uri); };
+    document.addEventListener('keydown', e => {
+      const k = keyOf(e); if (!k) return;
+      e.preventDefault(); if (e.repeat || busy) return;
+      if (resultShown()) {
+        if (k === 'left' || k === 'up') playBtn.focus();
+        else if (k === 'right' || k === 'down') againBtn.focus();
+        else if (k === 'ok') { (document.activeElement === againBtn ? againBtn : playBtn).click(); }
+        else if (k === 'back') { hideResult(); hint.textContent = HINT_DEFAULT; focusKnob(); }
+      } else if (k === 'ok') start();
+    });
+    document.addEventListener('click', () => {
+      if (busy) return;
+      setTimeout(() => {
+        if (document.activeElement === playBtn || document.activeElement === againBtn || document.activeElement === knob) return;
+        if (resultShown()) playBtn.focus(); else focusKnob();
+      }, 0);
+    });
+    addEventListener('resize', () => {
+      const ow = W, oh = H; fit(); if (W !== ow || H !== oh) init();
+    });
+    fit(); init(); focusKnob(); requestAnimationFrame(loop);
+    if (!MOVIES.length) hint.textContent = '暂无影片数据';
+  </script>
+</body>
+
+</html>

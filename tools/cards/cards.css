@@ -1,0 +1,97 @@
+:root {
+  --primary: rgba(44, 142, 247, 1);
+  --primary-light: rgba(120, 190, 255, 1);
+  --primary-dark: rgba(18, 78, 160, 1);
+  --primary-glow: rgba(44, 142, 247, .55);
+  --bg: #050b18;
+  --text-dim: rgba(190, 215, 250, .75);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff }
+
+.stage {
+  position: absolute; left: 50%; top: 50%; width: 1220px; height: 2160px; transform-origin: 50% 50%; overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(44, 142, 247, .38) 0, transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(44, 142, 247, .22) 0, transparent 60%),
+    linear-gradient(180deg, #081633, #050b18 60%, #07142e);
+}
+/* 背景细网格 */
+.stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(44, 142, 247, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(44, 142, 247, .07) 1px, transparent 1px);
+  background-size: 60px 60px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 75%);
+}
+
+.header { position: absolute; top: 100px; left: 0; right: 0; text-align: center }
+.header h1 {
+  font-size: 104px; letter-spacing: 16px; padding-left: 16px; font-weight: bold;
+  background: linear-gradient(180deg, #fff 10%, var(--primary-light) 60%, var(--primary));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 24px var(--primary-glow));
+}
+.header p { font-size: 36px; color: var(--text-dim); letter-spacing: 8px; margin-top: 22px }
+.header p::before, .header p::after { content: ""; display: inline-block; width: 90px; height: 3px; vertical-align: middle; margin: 0 24px;
+  background: linear-gradient(90deg, transparent, var(--primary)) }
+.header p::after { transform: scaleX(-1) }
+
+.grid { position: absolute; left: 70px; top: 350px; width: 1080px; display: grid; grid-template-columns: repeat(3, 340px); grid-auto-rows: 500px; gap: 30px; perspective: 1800px }
+
+.slot { position: relative; width: 340px; height: 500px; outline: 0; cursor: pointer; transition: transform .3s, opacity .5s, filter .5s; animation: rise .6s both }
+.slot:nth-child(3n+2) { animation-delay: .08s }
+.slot:nth-child(3n) { animation-delay: .16s }
+@keyframes rise { from { opacity: 0; transform: translateY(40px) } to { opacity: 1; transform: none } }
+.slot:not(.flip):focus, .slot:not(.flip):hover { transform: translateY(-16px) scale(1.05); z-index: 2 }
+.slot:focus .face, .slot:hover .face { border-color: #fff }
+.slot:not(.flip):focus .back { box-shadow: 0 0 0 5px rgba(255, 255, 255, .95), 0 0 60px 14px var(--primary-glow), 0 24px 50px #000a }
+
+.inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3, 1.15, .4, 1) }
+.slot.flip .inner { transform: rotateY(180deg) }
+.slot.dim { opacity: .4; filter: grayscale(.5) brightness(.8) }
+.slot.dim.flip { opacity: .85 }
+.slot.win { z-index: 3; transform: scale(1.06) }
+.slot.win .front { box-shadow: 0 0 0 5px #fff, 0 0 80px 18px var(--primary-glow), 0 24px 50px #000a }
+
+.face { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 4px solid rgba(120, 190, 255, .55); box-shadow: 0 20px 44px #000a; transition: border-color .25s, box-shadow .25s }
+
+/* 卡背 */
+.back {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(120, 190, 255, .45) 0, transparent 55%),
+    linear-gradient(155deg, rgba(44, 142, 247, 1), rgba(18, 78, 160, 1) 60%, #0a2a5e);
+  display: flex; align-items: center; justify-content: center;
+}
+.back::before { content: ""; position: absolute; inset: 16px; border: 2px solid rgba(255, 255, 255, .35); border-radius: 16px;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 20px) }
+.back::after { content: ""; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .28), transparent); animation: sweep 4.5s infinite }
+@keyframes sweep { 0%, 60% { left: -60% } 100% { left: 130% } }
+.back b {
+  position: relative; z-index: 1; width: 170px; height: 170px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 110px; font-weight: bold; color: #fff; text-shadow: 0 0 24px rgba(255, 255, 255, .8);
+  background: rgba(255, 255, 255, .12); border: 4px solid rgba(255, 255, 255, .7); box-shadow: 0 0 40px rgba(120, 190, 255, .9), inset 0 0 30px rgba(255, 255, 255, .25);
+}
+
+/* 卡面 */
+.front { transform: rotateY(180deg); background: #0a1630 }
+.front .pic { position: absolute; inset: 0; background-size: cover; background-position: center }
+.front .info { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 20px 22px; text-align: center; background: linear-gradient(transparent, rgba(3, 10, 28, .92) 65%) }
+.front .nm { font-size: 42px; font-weight: bold; line-height: 1.2; text-shadow: 0 2px 10px #000 }
+.front .tg { font-size: 24px; color: var(--primary-light); margin-top: 10px; letter-spacing: 2px }
+.front .sc { position: absolute; top: 16px; right: 16px; font-size: 36px; font-weight: bold; color: #fff; padding: 2px 18px; border-radius: 30px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-dark)); box-shadow: 0 4px 14px rgba(0, 0, 0, .5) }
+.front .lb { position: absolute; top: 16px; left: 16px; font-size: 24px; padding: 4px 14px; border-radius: 10px; background: rgba(5, 11, 24, .75); border: 2px solid var(--primary); color: var(--primary-light) }
+
+.hint { position: absolute; top: 1950px; left: 0; right: 0; text-align: center; font-size: 44px; color: var(--primary-light); letter-spacing: 6px; text-shadow: 0 0 20px var(--primary-glow) }
+.btns { position: absolute; top: 2025px; left: 0; right: 0; display: flex; justify-content: center; gap: 50px; opacity: 0; pointer-events: none; transform: translateY(20px); transition: opacity .4s, transform .4s }
+.btns.show { opacity: 1; pointer-events: auto; transform: none }
+.btns button {
+  font-family: inherit; font-size: 40px; color: #fff; padding: 18px 64px; border: 3px solid transparent; border-radius: 60px; cursor: pointer; outline: 0;
+  background: linear-gradient(90deg, rgba(44, 142, 247, 1), rgba(30, 105, 210, 1)); box-shadow: 0 8px 24px rgba(44, 142, 247, .45); transition: transform .15s, box-shadow .15s;
+}
+.btns button.ghost { background: rgba(44, 142, 247, .14); border-color: rgba(44, 142, 247, .8); box-shadow: none }
+.btns button:focus { transform: scale(1.08); border-color: #fff; box-shadow: 0 0 0 4px #fff, 0 0 44px 10px var(--primary-glow) }

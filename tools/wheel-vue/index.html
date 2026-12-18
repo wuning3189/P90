@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>影视扭蛋机(Vue3) - 工具集</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- <a class="back-link" href="../../index.html">← 首页</a> -->
+
+  <div id="app" v-cloak>
+    <div class="stage" :style="{ transform: stageTransform }">
+      <div class="header">
+        <h1>影视扭蛋机</h1>
+        <p>转动旋钮 · 抽取今日好片</p>
+      </div>
+
+      <div class="machine" :class="{ shake: shaking }">
+        <div class="frame">
+          <div class="title">MOVIES</div>
+          <div class="window">
+            <canvas ref="canvasEl"></canvas>
+            <div class="flash" :class="{ go: flashing }" @animationend="flashing = false"></div>
+
+            <div class="result" :class="{ show: resultVisible }">
+              <div class="backdrop" :style="{ background: grad }"></div>
+              <div class="card" v-if="shown">
+                <div class="ribbon">今日推荐</div>
+                <div class="top">
+                  <div class="cover" :style="{ background: posterBg }">
+                    <template v-if="!posterOk">
+                      <div class="big">{{ shown.emoji }}</div>
+                      <div class="name">{{ shown.title }}</div>
+                    </template>
+                  </div>
+                  <div class="meta">
+                    <h2>{{ shown.title }}</h2>
+                    <div class="sub">{{ subText }}</div>
+                    <div class="rate">
+                      <span class="stars">{{ stars }}</span>
+                      <b>{{ shown.score ? shown.score.toFixed(1) : '暂无评分' }}</b>
+                    </div>
+                    <div class="row" v-if="shown.genres.length">
+                      <label>类型</label>
+                      <span class="chips"><span v-for="g in shown.genres" :key="g">{{ g }}</span></span>
+                    </div>
+                    <div class="row" v-if="shown.directors.length">
+                      <label>导演</label><span>{{ shown.directors.join(' / ') }}</span>
+                    </div>
+                    <div class="row" v-if="shown.actors.length">
+                      <label>主演</label><span>{{ shown.actors.join(' / ') }}</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="desc">{{ shown.desc }}</p>
+                <div class="btns">
+                  <button ref="playBtn" @click="play">▶ 立即观看</button>
+                  <button ref="againBtn" class="ghost" @click="again">再抽一次</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="base">
+          <div class="hole"></div>
+          <div class="knob" ref="knobEl" tabindex="0" role="button" :style="{ transform: 'rotate(' + knobDeg + 'deg)' }"
+            @click="start"></div>
+          <div class="coin" ref="resetEl" tabindex="0" role="button" @click="reset" aria-label="重置">
+            <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#fff" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+              <path d="M3.5 3.5v5h5" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="hint">{{ hint }}</div> -->
+    </div>
+  </div>
+
+  <script src="vue.global.prod.js"></script>
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>

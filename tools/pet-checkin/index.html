@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>宠物能量签到</title>
+  <script>
+    // rem 适配（基准 390）。放在 head 并立即执行一次，保证首帧就按正确的 rem 尺寸绘制。
+    (function (doc, win) {
+      var docEl = doc.documentElement;
+      var resizeEvt = 'orientationchange' in window ? 'orientationchange' : 'resize';
+      var recalc = function () {
+        var clientWidth = docEl.clientWidth > 780 ? 780 : docEl.clientWidth;
+        if (clientWidth) {
+          var fontSize = docEl.clientWidth / 3.9;
+          docEl.style.fontSize = fontSize + 'px';
+          var realFontSize = +window.getComputedStyle(docEl, null).fontSize.replace('px', '');
+          if (fontSize !== realFontSize) {
+            docEl.style.fontSize = fontSize * (fontSize / realFontSize) + 'px';
+          }
+        }
+      };
+      recalc();
+      if (doc.addEventListener) {
+        win.addEventListener(resizeEvt, recalc, false);
+        doc.addEventListener('DOMContentLoaded', recalc, false);
+      }
+    })(document, window);
+  </script>
+  <link rel="stylesheet" href="pet.css">
+</head>
+
+<body>
+  <div class="page" id="page">
+    <div class="sun"></div>
+    <a class="back" href="../../index.html" aria-label="返回">&#8249;</a>
+    <div class="top-right" id="gainTip">+5</div>
+
+    <div class="btn-side rules">规则</div>
+    <div class="side-col">
+      <div class="side-btn" data-tip="装扮功能开发中">装扮</div>
+      <div class="side-btn" data-tip="宠物窝功能开发中">宠物窝</div>
+      <div class="side-btn" data-tip="商品兑换功能开发中">商品兑换</div>
+    </div>
+
+    <h1 class="title">焕新能量 绿动生活</h1>
+
+    <div class="orbs" id="orbs"></div>
+
+    <div class="intimacy" id="intimacy"><span>亲密值</span><b id="intimacyVal">50</b></div>
+
+    <div class="pet-area">
+      <div class="bubble" id="bubble">每天都来喂我，心情会变好哦</div>
+      <div class="pet" id="pet">🐱</div>
+      <button class="feed" id="feedBtn">喂萌宠</button>
+    </div>
+
+    <div class="energy-pill"><span class="sprout">🌱</span><b id="energy">0</b></div>
+    <button class="collect" id="collectBtn"><span>🌱</span>攒能量</button>
+
+    <div class="sign-card">
+      <div class="days" id="days"></div>
+      <div class="sign-status" id="signStatus">签到</div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <script src="pet.js"></script>
+</body>
+
+</html>

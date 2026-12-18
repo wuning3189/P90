@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="塔罗牌抽取：翻开一张牌，获得一句诗词" />
+  <title>塔罗诗签 - 工具集</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/css/common.css" />
+  <link rel="stylesheet" href="../../assets/css/timecode.css" />
+  <link rel="stylesheet" href="tarot.css" />
+</head>
+
+<body class="tarot-page">
+  <div class="stars" aria-hidden="true"></div>
+  <header class="app-header">
+    <a class="brand" href="../../index.html" title="返回首页"><span class="brand-mark">T</span>工具集</a>
+    <span class="crumb">塔罗诗签</span>
+  </header>
+
+  <div class="page">
+    <h1 class="page-title">塔罗诗签</h1>
+    <p class="page-sub">心里想一件事，任选一张牌翻开，得到一张塔罗牌和一句诗词。诗词来自 <a href="https://www.jinrishici.com" target="_blank"
+        rel="noopener">今日诗词 API</a>。仅供娱乐。</p>
+
+    <div class="tarot-deck" id="deck"></div>
+
+    <div class="card tarot-result" id="result" hidden>
+      <div class="tarot-name" id="cardName"></div>
+      <div class="tarot-keyword" id="cardKeyword"></div>
+      <div class="tarot-sentence" id="sentence"></div>
+      <div class="tarot-info" id="info"></div>
+      <div class="msg" id="msg"></div>
+      <div class="actions">
+        <button class="btn" id="againBtn">重新抽牌</button>
+        <button class="btn secondary" id="copyBtn">复制</button>
+      </div>
+      <div class="copy-tip" id="tip"></div>
+    </div>
+  </div>
+  <footer class="app-footer">诗词由 <a href="https://www.jinrishici.com" target="_blank" rel="noopener">今日诗词</a> 提供，需联网访问
+  </footer>
+
+  <script src="../../assets/js/ui.js"></script>
+  <script src="../../assets/js/jinrishici.js"></script>
+  <script src="tarot.js"></script>
+</body>
+
+</html>
